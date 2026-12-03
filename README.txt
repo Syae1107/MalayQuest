@@ -1,3 +1,35 @@
+MALAYQUEST V6.1.5 — ADMIN ANALYTICS EDITION
+============================================
+Upload index.html, style.css, script.js to the existing GitHub repository.
+No changes to Firebase configuration or published V6.1.4 rules are needed.
+Do not delete existing users, admins or learning progress.
+
+New fields in users/{uid}: email, registeredAt and lastLoginAt (ISO dates
+mirrored from the signed-in user's Firebase Auth metadata), activityDays
+(map of MYT dates on which a question was checked and successfully saved).
+Metadata sync merges only account fields, preserving scores and drafts.
+Existing users should log out and log in again to backfill metadata. Missing
+values show Not synced. Dates are shown in Malaysia time (UTC+8). The email
+and dates are client-written mirrors, not trusted audit logs. Admins can
+verify authoritative records in Firebase Console Authentication.
+
+Dashboard: counts all cloud profiles via aggregate count; charts, search,
+statistics and export cover up to the first 500 profiles by UID (explicitly
+labelled when truncated). Refresh reads up to 501 documents plus count.
+Search across the loaded profiles and paginate 50 rows. Registration chart
+uses known original signup dates. Daily active chart counts users who checked
+at least one question on each MYT day and saved to cloud, from V6.1.5 onward.
+No previous activity is invented; device clock can affect dates. The learning
+level chart counts users mastering all 3 lessons per level.
+Export CSV includes selected field groups and all matching loaded profiles,
+not just the visible page. Formula-like cells are escaped. Keep exports
+private. Passwords, tokens, and quiz answers are not exported. The learner
+account page discloses administrator visibility. Existing admin role and
+rules are unchanged; user documents remain private to owner and admins.
+
+Previous version notes follow for reference (older admin table descriptions
+are superseded by the above).
+
 V6.1.4 — USERNAME SYNC FIX
 - If a learner has no saved display name, Account opens after login.
 - Enter Username (display name) and click Save username. This merges only

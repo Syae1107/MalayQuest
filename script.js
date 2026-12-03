@@ -467,7 +467,7 @@ function renderQuiz(focus=false){
 }
 function answer(i){if(!quiz||quiz.checked||quiz.questions[quiz.index].type!=='choice'||!Number.isInteger(i)||i<0||i>=quiz.questions[quiz.index].options.length)return;quiz.selected=i;saveDraft();renderQuiz();app.querySelector(`[data-action="answer:${i}"]`)?.focus();}
 function orderWord(action,i){if(!quiz||quiz.checked||quiz.questions[quiz.index].type!=='order')return;const q=quiz.questions[quiz.index];if(action==='addWord'&&Number.isInteger(i)&&i>=0&&i<q.tokens.length&&!quiz.ordered.includes(i))quiz.ordered.push(i);else if(action==='removeWord'&&Number.isInteger(i)&&i>=0&&i<quiz.ordered.length)quiz.ordered.splice(i,1);else if(action==='clearWords')quiz.ordered=[];saveDraft();renderQuiz();const next=app.querySelector('.word-bank button:not(:disabled)')||app.querySelector('#checkAnswer');next?.focus();}
-function checkAnswer(){if(!quiz||quiz.checked)return;const q=quiz.questions[quiz.index];const input=app.querySelector('#typedAnswer');if(input)quiz.typed=input.value.slice(0,500);if(q.type==='order'&&quiz.ordered.length!==q.tokens.length)return;const value=q.type==='typing'?quiz.typed:q.type==='order'?quiz.ordered.map(i=>q.tokens[i]).join(' '):q.options[quiz.selected];if(typeof value!=='string'||!value.trim())return;quiz.isCorrect=[q.correct,...(q.alternatives||[])].some(a=>normalizeAnswer(value)===normalizeAnswer(a));quiz.checked=true;if(quiz.isCorrect)quiz.score++;quiz.history.push({prompt:q.prompt,value,correct:q.correct,ok:quiz.isCorrect});saveDraft();renderQuiz();app.querySelector('[data-action="nextQuestion"]')?.focus();}
+function checkAnswer(){if(!quiz||quiz.checked)return;const q=quiz.questions[quiz.index];const input=app.querySelector('#typedAnswer');if(input)quiz.typed=input.value.slice(0,500);if(q.type==='order'&&quiz.ordered.length!==q.tokens.length)return;const value=q.type==='typing'?quiz.typed:q.type==='order'?quiz.ordered.map(i=>q.tokens[i]).join(' '):q.options[quiz.selected];if(typeof value!=='string'||!value.trim())return;quiz.isCorrect=[q.correct,...(q.alternatives||[])].some(a=>normalizeAnswer(value)===normalizeAnswer(a));quiz.checked=true;if(quiz.isCorrect)quiz.score++;quiz.history.push({prompt:q.prompt,value,correct:q.correct,ok:quiz.isCorrect});if(activeUser&&cloudReady)pendingDays[mytDay(new Date())]=true;saveDraft();renderQuiz();app.querySelector('[data-action="nextQuestion"]')?.focus();}
 function advanceQuiz(){if(!quiz||!quiz.checked)return;if(quiz.index===quiz.questions.length-1){result();return;}quiz.index++;quiz.selected=null;quiz.typed='';quiz.ordered=[];quiz.checked=false;quiz.isCorrect=false;saveDraft();renderQuiz(true);}
 function result(){const previous=best(currentLevel,currentLesson),score=quiz.score;const passed=score>=PASS_SCORE;saved[lessonKey(currentLevel,currentLesson)]=Math.max(previous,score);delete drafts[lessonKey(currentLevel,currentLesson)];save();show(`<div class="quiz"><article class="card result"><span class="eyebrow">${passed?'LESSON MASTERED':'PRACTICE COMPLETE'}</span><h1>${passed?'Tahniah!':'Keep it up!'}</h1><div class="big">${score}/${QUIZ_SIZE}</div><h3>${Math.round(score/QUIZ_SIZE*100)}% correct · +${Math.max(0,score-previous)*10} XP</h3><p>${passed?'Congratulations! You mastered this lesson.':'Review the vocabulary and try again. You need 20 out of 25 to master the lesson.'}</p><div class="answer-review"><h3>Answer review</h3>${quiz.history.map((h,i)=>`<div class="review-row"><b>${h.ok?'✓':'✕'} ${i+1}. ${escapeHTML(h.prompt)}</b><p>Your answer: ${escapeHTML(h.value)}</p>${h.ok?'':`<p>Correct answer: ${escapeHTML(h.correct)}</p>`}</div>`).join('')}</div><div class="actions">${btn('Try again','freshQuiz','secondary')}${btn('Back to lessons',`level:${currentLevel}`,'secondary')}${currentLesson<2?btn('Next lesson →',`lesson:${currentLesson+1}`):currentLevel<2?btn('Next level →',`level:${currentLevel+1}`):btn('View progress →','progress')}</div></article></div>`);}
 function progress(){show(`<div class="page-head"><span class="eyebrow">YOUR ACHIEVEMENTS</span><h1>Learning progress</h1><p>Master a lesson by scoring at least 20 out of 25 (80%). XP is based on your best scores.</p></div><div class="stats"><article class="card stat"><p>Total XP</p><strong>${xp()}</strong></article><article class="card stat"><p>Mastered lessons</p><strong>${allCompleted()}/9</strong></article><article class="card stat"><p>Completion</p><strong>${Math.round(allCompleted()/9*100)}%</strong></article></div><article class="card"><h2>Level overview</h2>${levels.map((lv,l)=>`<div class="progress-row"><div><b>${lv.icon} ${lv.name}</b><br><small>${completed(l)} of 3 lessons mastered</small></div>${bar(Math.round(completed(l)/3*100))}${btn('View →',`level:${l}`,'secondary')}</div>`).join('')}</article><div class="actions"><p class="meta">${activeUser?'Your progress is linked to your online account. Check the cloud status above.':'Guest progress is saved on this browser. Create an account to keep separate progress.'} ${Object.keys(drafts).length?Object.keys(drafts).length+' quiz(es) in progress. Open Practice to resume.':''}</p>${btn('Reset progress','reset','secondary')}</div>`,'progress');}
@@ -492,7 +492,7 @@ const firebaseConfig = {
  measurementId: "G-JCDSJHJE7T"
 };
 let sdk, auth, db, authBusy=false, loadingAccount=false, cloudReady=false, cloudError='', initError='';
-let cloudStatus='Connecting to Firebase…', lastQueued={}, pending={}, saveTimer, inFlight=null;
+let cloudStatus='Connecting to Firebase…', lastQueued={}, pending={}, pendingDays={}, saveTimer, inFlight=null;
 const keys=levels.flatMap((lv,l)=>lv.lessons.map((_,i)=>lessonKey(l,i)));
 const userDoc=uid=>sdk.doc(db,'users',uid);
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -504,7 +504,7 @@ function lessonData(k){return {score:Math.min(QUIZ_SIZE,Math.max(0,Number(saved[
 function queueCloudSave(reset=false,debounce=false){
  if(!cloudReady)return;
  for(const k of keys){const value=lessonData(k),encoded=JSON.stringify(value);if(reset||lastQueued[k]!==encoded){pending[k]=value;lastQueued[k]=encoded;}}
- if(!Object.keys(pending).length)return;
+ if(!Object.keys(pending).length&&!Object.keys(pendingDays).length)return;
  status('☁ Saving progress…');clearTimeout(saveTimer);
  if(debounce){saveTimer=setTimeout(()=>flushCloud().catch(()=>{}),500);}else{flushCloud().catch(()=>{});}
 }
@@ -512,21 +512,21 @@ async function flushCloud(){
  clearTimeout(saveTimer);
  if(!cloudReady||!activeUser)return;
  if(inFlight){await inFlight;return flushCloud();}
- if(!Object.keys(pending).length)return;
- const uid=activeUser.id, patch=pending;pending={};
+ if(!Object.keys(pending).length&&!Object.keys(pendingDays).length)return;
+ const uid=activeUser.id, patch=pending, days=pendingDays;pending={};pendingDays={};
  status('☁ Saving progress…');
  // Merge only changed lessons so different lessons do not overwrite each other.
- const task=sdk.setDoc(userDoc(uid),{lessons:patch,updatedAt:sdk.serverTimestamp()},{merge:true});
+ const task=sdk.setDoc(userDoc(uid),{...(Object.keys(patch).length?{lessons:patch}:{}),...(Object.keys(days).length?{activityDays:days}:{}),updatedAt:sdk.serverTimestamp()},{merge:true});
  inFlight=task;
- try{await task;if(activeUser?.id===uid&&!Object.keys(pending).length)status('✓ Saved to cloud');}
- catch(err){if(activeUser?.id===uid){pending={...patch,...pending};status('⚠ Not saved — retry in Account');toast(message(err));}throw err;}
+ try{await task;if(activeUser?.id===uid&&!Object.keys(pending).length&&!Object.keys(pendingDays).length)status('✓ Saved to cloud');}
+ catch(err){if(activeUser?.id===uid){pending={...patch,...pending};pendingDays={...days,...pendingDays};status('⚠ Not saved — retry in Account');toast(message(err));}throw err;}
  finally{if(inFlight===task)inFlight=null;}
- if(activeUser?.id===uid&&Object.keys(pending).length)return flushCloud();
+ if(activeUser?.id===uid&&(Object.keys(pending).length||Object.keys(pendingDays).length))return flushCloud();
 }
 function profileName(value){return typeof value==='string'?value.trim().slice(0,30):'';}
 function setIdentity(user){resetAdmin();activeUser=user?{id:user.uid,name:profileName(user.displayName)||'Learner',profileName:'',email:user.email||''}:null;updateAccount();}
 async function loadUser(user,initial=null){
- loadingAccount=true;cloudReady=false;cloudError='';clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;quiz=null;saved={};drafts={};setIdentity(user);
+ loadingAccount=true;cloudReady=false;cloudError='';clearTimeout(saveTimer);pending={};pendingDays={};lastQueued={};inFlight=null;quiz=null;saved={};drafts={};setIdentity(user);
  status('☁ Loading progress…');
  try{
   const snap=await timeout(sdk.getDocFromServer(userDoc(user.uid)));
@@ -542,12 +542,14 @@ async function loadUser(user,initial=null){
    try{await timeout(sdk.setDoc(userDoc(user.uid),{displayName:authName},{merge:true}));displayName=authName;}
    catch(err){toast('Display name could not sync. Save it in Account to retry.');}
   }
+  // Mirror only the current user's Auth metadata. No passwords or tokens.
+  try{await syncAccountMetadata(user,data);}catch(err){toast('Account details could not sync. Log in again to retry.');}
   activeUser.profileName=displayName;activeUser.name=displayName||authName||'Learner';updateAccount();
   if(!displayName)accountPage();else home();
  }catch(err){cloudError=message(err);status('⚠ Cloud progress unavailable');accountPage();}
  finally{loadingAccount=false;if(activeUser?.id===user.uid)checkAdminRole(user.uid);}
 }
-function guestSession(){clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;cloudReady=false;cloudError='';quiz=null;setIdentity(null);loadGuest();status('Guest · saved on this browser only');home();}
+function guestSession(){clearTimeout(saveTimer);pending={};pendingDays={};lastQueued={};inFlight=null;cloudReady=false;cloudError='';quiz=null;setIdentity(null);loadGuest();status('Guest · saved on this browser only');home();}
 async function bootFirebase(){
  try{
   const base='https://www.gstatic.com/firebasejs/13.4.0/';
@@ -558,8 +560,8 @@ async function bootFirebase(){
  }catch(err){initError=message(err);status('⚠ Firebase unavailable · guest mode');if(!activeUser)accountPage();}
 }
 function accountPage(mode='login'){
- if(activeUser){show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">MY CLOUD ACCOUNT</span><h1>Hello, ${escapeHTML(activeUser.name)}!</h1><p>${escapeHTML(activeUser.email)}</p><div class="account-note">${cloudReady?'Your XP, lesson results and unfinished quizzes are saved to Firebase when the cloud status confirms a save. Log in with the same account on another device to continue.':escapeHTML(cloudError||'Loading your cloud progress…')}</div>${cloudReady?`<form id="displayNameForm"><label for="displayNameInput">Username (display name)</label><input id="displayNameInput" maxlength="30" autocomplete="nickname" required value="${escapeHTML(activeUser.profileName||profileName(auth?.currentUser?.displayName))}" placeholder="Enter your name"><p id="displayNameStatus" class="meta" role="status">${activeUser.profileName?'Your saved name is visible to the administrator.':'Your username is not synced yet. Enter your name and save it to your cloud profile.'}</p><button type="submit" class="primary">Save username</button></form>`:''}<div class="actions">${cloudReady?btn('View my progress →','progress')+btn('Retry cloud save','retrySave','secondary'):btn('Retry loading progress','retryLoad')}${btn('Log out','logout','secondary')}</div><p class="meta">Internet connection required for cloud saving. Finish syncing before switching devices.</p></article></div>`,'account');return;}
- const register=mode==='register';show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">YOUR MALAY JOURNEY</span><h1>${register?'Create account':'Welcome back'}</h1><p>${register?'Create an online account to save your learning progress.':'Log in to continue your Malay learning journey on any device.'}</p><div class="account-tabs"><button type="button" id="loginTab" class="${register?'secondary':'primary'}">Log in</button><button type="button" id="registerTab" class="${register?'primary':'secondary'}">Sign up</button></div><form id="accountForm" data-mode="${mode}">${register?'<label for="accountName">Display name</label><input id="accountName" maxlength="30" autocomplete="nickname" required>':''}<label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" maxlength="120" required><label for="accountPassword">Password</label><div class="password-field"><input id="accountPassword" type="password" autocomplete="${register?'new-password':'current-password'}" ${register?'minlength="8"':''} maxlength="128" required><button type="button" id="togglePassword" class="password-toggle" aria-label="Show password" aria-controls="accountPassword" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div>${register?'<label class="check-label"><input type="checkbox" id="importGuest"> Import current guest progress into my account</label>':''}<p id="accountError" class="account-error" role="alert">${escapeHTML(initError)}</p><button class="primary" type="submit">${register?'Create account':'Log in'} →</button>${register?'':'<button class="secondary" id="forgotPassword" type="button">Forgot password?</button>'}</form><div class="account-note"><b>Online account · Firebase</b><br>Your cloud-saved progress stays with your account even when you change devices or clear browser data. Guest progress is local only.</div>${btn('Continue as guest','home','secondary')}</article></div>`,'account');
+ if(activeUser){show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">MY CLOUD ACCOUNT</span><h1>Hello, ${escapeHTML(activeUser.name)}!</h1><p>${escapeHTML(activeUser.email)}</p><div class="account-note">${cloudReady?'Your XP, lesson results and unfinished quizzes are saved to Firebase when the cloud status confirms a save. Log in with the same account on another device to continue.':escapeHTML(cloudError||'Loading your cloud progress…')}</div>${cloudReady?`<form id="displayNameForm"><label for="displayNameInput">Username (display name)</label><input id="displayNameInput" maxlength="30" autocomplete="nickname" required value="${escapeHTML(activeUser.profileName||profileName(auth?.currentUser?.displayName))}" placeholder="Enter your name"><p id="displayNameStatus" class="meta" role="status">${activeUser.profileName?'Your saved name is visible to the administrator.':'Your username is not synced yet. Enter your name and save it to your cloud profile.'}</p><button type="submit" class="primary">Save username</button></form>`:''}<div class="actions">${cloudReady?btn('View my progress →','progress')+btn('Retry cloud save','retrySave','secondary'):btn('Retry loading progress','retryLoad')}${btn('Log out','logout','secondary')}</div><p class="meta">Internet connection required for cloud saving. Finish syncing before switching devices. Your email, account dates and learning activity are visible to authorized administrators.</p></article></div>`,'account');return;}
+ const register=mode==='register';show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">YOUR MALAY JOURNEY</span><h1>${register?'Create account':'Welcome back'}</h1><p>${register?'Create an online account to save your learning progress.':'Log in to continue your Malay learning journey on any device.'}</p><div class="account-tabs"><button type="button" id="loginTab" class="${register?'secondary':'primary'}">Log in</button><button type="button" id="registerTab" class="${register?'primary':'secondary'}">Sign up</button></div><form id="accountForm" data-mode="${mode}">${register?'<label for="accountName">Display name</label><input id="accountName" maxlength="30" autocomplete="nickname" required>':''}<label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" maxlength="120" required><label for="accountPassword">Password</label><div class="password-field"><input id="accountPassword" type="password" autocomplete="${register?'new-password':'current-password'}" ${register?'minlength="8"':''} maxlength="128" required><button type="button" id="togglePassword" class="password-toggle" aria-label="Show password" aria-controls="accountPassword" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div>${register?'<label class="check-label"><input type="checkbox" id="importGuest"> Import current guest progress into my account</label>':''}<p id="accountError" class="account-error" role="alert">${escapeHTML(initError)}</p><button class="primary" type="submit">${register?'Create account':'Log in'} →</button>${register?'':'<button class="secondary" id="forgotPassword" type="button">Forgot password?</button>'}</form><div class="account-note"><b>Online account · Firebase</b><br>Your cloud-saved progress stays with your account even when you change devices or clear browser data. Guest progress is local only. Your email, account dates and learning activity are visible to authorized administrators.</div>${btn('Continue as guest','home','secondary')}</article></div>`,'account');
  document.querySelector('#loginTab').onclick=()=>accountPage('login');document.querySelector('#registerTab').onclick=()=>accountPage('register');
  const password=document.querySelector('#accountPassword'),toggle=document.querySelector('#togglePassword');
  toggle.addEventListener('click',()=>{
@@ -600,7 +602,7 @@ async function saveDisplayName(e){
 app.addEventListener('submit',e=>{if(e.target.id==='accountForm')handleAccount(e);else if(e.target.id==='displayNameForm')saveDisplayName(e);});
 window.addEventListener('online',()=>{if(cloudReady)flushCloud().catch(()=>{});});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cloudReady)flushCloud().catch(()=>{});});
-window.addEventListener('beforeunload',e=>{if(inFlight||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(inFlight||Object.keys(pending).length||Object.keys(pendingDays).length){e.preventDefault();e.returnValue='';}});
 
 // V6.1.2 — read-only administrator dashboard, backed by server-enforced roles.
 const ADMIN_PAGE_SIZE=50;
@@ -629,8 +631,24 @@ async function checkAdminRole(uid){
  if(roleEpoch!==adminRoleEpoch||activeUser?.id!==uid||auth?.currentUser?.uid!==uid)return false;
  adminAllowed=allowed;setAdminNav(allowed);return allowed;
 }
-const adminHead=()=>`<div class="page-head admin-heading"><div><span class="eyebrow">MALAYQUEST · OWNER ACCESS</span><h1>Admin Dashboard</h1><p>Monitor cloud learning profiles and lesson progress.</p></div><span class="admin-pill">Read-only · V6.1.4</span></div>`;
+// V6.1.5 — Admin analytics. All timestamps displayed in Malaysia time.
+const ADMIN_MAX_PROFILES=500;
+const mytDateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'});
+function mytDay(d){const p=Object.fromEntries(mytDateParts.formatToParts(d).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
+function validDate(value){try{const d=value?.toDate?.()??(typeof value==='string'||typeof value==='number'?new Date(value):null);return d instanceof Date&&Number.isFinite(d.getTime())?d:null;}catch{return null;}}
+function iso(value){return validDate(value)?.toISOString()||'';}
+async function syncAccountMetadata(user,data){
+ const patch={};const email=typeof user.email==='string'?user.email.slice(0,320):'';
+ if(email&&email!==data.email)patch.email=email;
+ const created=iso(user.metadata?.creationTime),last=iso(user.metadata?.lastSignInTime);
+ if(created&&created!==data.registeredAt)patch.registeredAt=created;
+ if(last&&(!validDate(data.lastLoginAt)||new Date(last)>validDate(data.lastLoginAt)))patch.lastLoginAt=last;
+ if(Object.keys(patch).length)await timeout(sdk.setDoc(userDoc(user.uid),patch,{merge:true}));
+}
+const adminHead=()=>`<div class="page-head admin-heading"><div><span class="eyebrow">MALAYQUEST · OWNER ACCESS</span><h1>Admin Dashboard</h1><p>Monitor accounts, learning activity and cloud progress.</p></div><span class="admin-pill">Read-only · V6.1.5</span></div>`;
 function adminError(err){clearAdminView();show(`${adminHead()}<article class="card"><h2>Dashboard unavailable</h2><p role="alert">${escapeHTML(message(err))}</p><div class="actions">${btn('Retry','adminRefresh')}${btn('Back to home','home','secondary')}</div></article>`,'admin');}
+function adminLive(v){return adminView===v&&adminEpoch===v.epoch&&activeUser?.id===v.uid&&auth?.currentUser?.uid===v.uid;}
+async function requireAdmin(v){const role=await timeout(sdk.getDocFromServer(adminRoleDoc(v.uid)));if(!adminLive(v))return false;if(!role.exists()||role.data().enabled!==true){adminAllowed=false;setAdminNav(false);throw new Error('Your administrator access has been removed.');}return true;}
 async function openAdmin(){
  if(!activeUser||auth?.currentUser?.uid!==activeUser.id){home();return;}
  const uid=activeUser.id;clearAdminView();const epoch=adminEpoch;
@@ -638,45 +656,62 @@ async function openAdmin(){
  const allowed=await checkAdminRole(uid);
  if(epoch!==adminEpoch||activeUser?.id!==uid||auth?.currentUser?.uid!==uid)return;
  if(!allowed){adminError(new Error('Admin access is not granted, or could not be verified. Check the admins collection and published rules.'));return;}
- adminView={uid,epoch,page:0,anchors:[null],rows:[],total:0,hasNext:false,busy:false};
- await loadAdminPage('first');
+ const v=adminView={uid,epoch,page:0,rows:[],total:0,truncated:false,search:'',busy:true};
+ show(`${adminHead()}<article class="card"><p role="status">Loading cloud analytics…</p></article>`,'admin');
+ try{
+  if(!await requireAdmin(v))return;
+  const coll=sdk.collection(db,'users');
+  const [count,snapshot]=await timeout(Promise.all([sdk.getCountFromServer(coll),sdk.getDocsFromServer(sdk.query(coll,sdk.orderBy(sdk.documentId()),sdk.limit(ADMIN_MAX_PROFILES+1)))]),25000);
+  if(!adminLive(v))return;
+  v.total=count.data().count;v.rows=snapshot.docs.slice(0,ADMIN_MAX_PROFILES).map(adminProfile);v.truncated=snapshot.docs.length>ADMIN_MAX_PROFILES||v.total>v.rows.length;v.busy=false;renderAdmin();
+ }catch(err){if(adminLive(v)){if(err?.code==='permission-denied'){adminAllowed=false;setAdminNav(false);}adminError(err);}}
 }
 function adminProfile(doc){
  const d=doc.data()||{};
  const scores=keys.map(k=>{const v=Number(d.lessons?.[k]?.score);return Number.isFinite(v)?Math.max(0,Math.min(QUIZ_SIZE,Math.floor(v))):0;});
- const mastered=scores.filter(s=>s>=PASS_SCORE).length;
- let updated=null;try{const date=d.updatedAt?.toDate?.()??(typeof d.updatedAt==='number'?new Date(d.updatedAt):null);if(date instanceof Date&&Number.isFinite(date.getTime()))updated=date;}catch{}
- return {uid:doc.id,name:profileName(d.displayName),xp:scores.reduce((a,b)=>a+b,0)*10,mastered,levels:levels.map((lv,l)=>scores.slice(l*3,l*3+3).filter(s=>s>=PASS_SCORE).length),drafts:keys.filter(k=>typeof d.lessons?.[k]?.draft==='string'&&d.lessons[k].draft.length>0).length,updated};
+ return {uid:doc.id,name:profileName(d.displayName),email:typeof d.email==='string'?d.email.slice(0,320):'',registered:validDate(d.registeredAt),lastLogin:validDate(d.lastLoginAt),activity:d.activityDays&&typeof d.activityDays==='object'&&!Array.isArray(d.activityDays)?Object.keys(d.activityDays).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&d.activityDays[k]===true):[],xp:scores.reduce((a,b)=>a+b,0)*10,mastered:scores.filter(s=>s>=PASS_SCORE).length,levels:levels.map((lv,l)=>scores.slice(l*3,l*3+3).filter(s=>s>=PASS_SCORE).length),drafts:keys.filter(k=>typeof d.lessons?.[k]?.draft==='string'&&d.lessons[k].draft.length>0).length,updated:validDate(d.updatedAt)};
 }
-async function loadAdminPage(direction){
- const v=adminView;if(!v||v.busy||!adminAllowed||auth?.currentUser?.uid!==v.uid)return;
- const page=direction==='next'?v.page+1:direction==='prev'?v.page-1:0;
- if(page<0||direction==='next'&&!v.hasNext)return;
- v.busy=true;
- show(`${adminHead()}<article class="card"><p role="status">Loading cloud statistics…</p></article>`,'admin');
- const live=()=>adminView===v&&adminEpoch===v.epoch&&activeUser?.id===v.uid&&auth?.currentUser?.uid===v.uid;
- try{
-  const role=await timeout(sdk.getDocFromServer(adminRoleDoc(v.uid)));
-  if(!live())return;
-  if(!role.exists()||role.data().enabled!==true){adminAllowed=false;setAdminNav(false);throw new Error('Your administrator access has been removed.');}
-  const coll=sdk.collection(db,'users');const constraints=[sdk.orderBy(sdk.documentId())];
-  if(v.anchors[page])constraints.push(sdk.startAfter(v.anchors[page]));
-  constraints.push(sdk.limit(ADMIN_PAGE_SIZE+1));
-  const [count,snapshot]=await timeout(Promise.all([sdk.getCountFromServer(coll),sdk.getDocsFromServer(sdk.query(coll,...constraints))]));
-  if(!live())return;
-  const docs=snapshot.docs.slice(0,ADMIN_PAGE_SIZE);
-  v.total=count.data().count;v.page=page;v.hasNext=snapshot.docs.length>ADMIN_PAGE_SIZE;v.rows=docs.map(adminProfile);
-  v.anchors[page+1]=docs.at(-1)||null;v.busy=false;renderAdmin();
- }catch(err){if(live()){if(err?.code==='permission-denied'){adminAllowed=false;setAdminNav(false);}adminError(err);}}
-}
+const adminDateFormat=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
+const adminDate=d=>d?adminDateFormat.format(d):'Not synced';
+function matchingRows(v){const q=v.search.trim().toLowerCase();return v.rows.filter(r=>[r.name,r.email,r.uid].some(x=>x.toLowerCase().includes(q)));}
+function loadAdminPage(direction){const v=adminView;if(!v||v.busy||!adminAllowed)return;const max=Math.max(0,Math.ceil(matchingRows(v).length/ADMIN_PAGE_SIZE)-1);v.page=Math.min(max,Math.max(0,v.page+(direction==='next'?1:-1)));renderAdminTable(v);}
+function analyticsDays(){const today=mytDay(new Date());const base=Date.parse(today+'T00:00:00Z');return Array.from({length:7},(_,i)=>new Date(base-(6-i)*86400000).toISOString().slice(0,10));}
+function adminBars(title,subtitle,items){const max=Math.max(1,...items.map(x=>x[1]));return `<article class="card admin-chart"><h2>${title}</h2><p class="meta">${subtitle}</p><div class="admin-chart-bars" role="group" aria-label="${title}">${items.map(([label,value])=>`<div class="admin-chart-col"><strong>${value}</strong><div class="admin-chart-track"><div class="admin-chart-fill" style="height:${value/max*100}%"></div></div><small>${escapeHTML(label)}</small></div>`).join('')}</div></article>`;}
 function renderAdmin(){
  const v=adminView;if(!v||!adminAllowed)return;
- const rows=v.rows, n=rows.length, active=rows.filter(r=>r.updated&&Date.now()-r.updated.getTime()>=0&&Date.now()-r.updated.getTime()<7*86400000).length;
- const avg=n?Math.round(rows.reduce((a,r)=>a+r.xp,0)/n):0, complete=rows.filter(r=>r.mastered===keys.length).length;
- const stats=[['Cloud profiles',v.total,'All Firestore learning profiles'],['Saved in last 7 days',active,'On this page · not login activity'],['Average XP',avg,'On this page · max 2,250'],['Course completed',complete,'On this page · 9 lessons mastered']];
- const date=r=>r.updated?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(r.updated):'—';
- show(`${adminHead()}<div class="admin-toolbar"><span class="meta">225 questions · 3 levels · 9 lessons</span>${btn('↻ Refresh dashboard','adminRefresh','secondary')}</div><div class="admin-stats">${stats.map(([label,value,sub])=>`<article class="card admin-stat"><p>${label}</p><strong>${Number(value).toLocaleString('en-US')}</strong><small>${sub}</small></article>`).join('')}</div><article class="card admin-levels"><h2>Level mastery</h2><p class="meta">Learners mastering all 3 lessons in each level · current page</p>${levels.map((lv,l)=>{const count=rows.filter(r=>r.levels[l]===lv.lessons.length).length;return `<div class="admin-level"><b>${lv.icon} ${lv.name}</b>${bar(n?Math.round(count/n*100):0)}<span>${count}/${n}</span></div>`;}).join('')}</article><article class="card admin-users"><div class="admin-toolbar"><div><h2>Learning profiles</h2><p class="meta">${n?`Showing ${v.page*ADMIN_PAGE_SIZE+1}–${v.page*ADMIN_PAGE_SIZE+n} · page ${v.page+1}`:'No profiles on this page'}</p></div><label class="admin-search">Search current page<input id="adminSearch" placeholder="Search username or UID" type="search" autocomplete="off"></label></div><div class="admin-table-wrap" tabindex="0" role="region" aria-label="Learner progress table"><table class="admin-table"><thead><tr><th scope="col">Username</th><th scope="col">User UID</th><th scope="col">XP</th><th scope="col">Mastered</th><th scope="col">Beginner</th><th scope="col">Intermediate</th><th scope="col">Advanced</th><th scope="col">Open quizzes</th><th scope="col">Last saved (MYT)</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="admin-username">${r.name?escapeHTML(r.name):'<span class="meta">Not synced</span>'}</td><td><code>${escapeHTML(r.uid)}</code></td><td>${r.xp}</td><td>${r.mastered}/9</td>${r.levels.map(x=>`<td>${x}/3</td>`).join('')}<td>${r.drafts}</td><td>${escapeHTML(date(r))}</td></tr>`).join('')}</tbody></table><p id="adminEmpty" class="meta" ${n?'hidden':''}>No matching profiles.</p></div><div class="actions">${btn('← Previous','adminPrev','secondary',v.page===0?'disabled':'')}${btn('Next page →','adminNext','secondary',v.hasNext?'':'disabled')}</div></article><article class="card admin-note"><h3>Account management & privacy</h3><p>These are saved Firestore profiles, not the full Authentication user list. Usernames are display names saved in the learner’s own cloud profile. Older accounts with no saved name show Not synced until the learner saves a username in Account. Refresh this dashboard to retrieve the name. Passwords and quiz answers are not displayed. Use Firebase Console to manage accounts and match a UID to an email. XP is self-reported learning progress, not a verified exam score.</p><a class="secondary" href="https://console.firebase.google.com/project/malayquest-f88e8/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase Authentication ↗</a><p class="meta">Refresh to retrieve current data. Each page reads up to 51 documents plus an aggregate count; Firestore quotas apply.</p></article>`,'admin');
- const search=document.querySelector('#adminSearch');search.addEventListener('input',()=>{const needle=search.value.trim().toLowerCase();let found=0;app.querySelectorAll('.admin-table tbody tr').forEach((tr,i)=>{const match=rows[i].uid.toLowerCase().includes(needle)||rows[i].name.toLowerCase().includes(needle);tr.hidden=!match;if(match)found++;});document.querySelector('#adminEmpty').hidden=found>0;});
+ const rows=v.rows,n=rows.length,days=analyticsDays(),today=days.at(-1);
+ const registered=days.map(day=>rows.filter(r=>r.registered&&mytDay(r.registered)===day).length);
+ const daily=days.map(day=>rows.filter(r=>r.activity.includes(day)).length);
+ const avg=n?Math.round(rows.reduce((a,r)=>a+r.xp,0)/n):0,complete=rows.filter(r=>r.mastered===keys.length).length;
+ const synced=rows.filter(r=>r.email&&r.registered&&r.lastLogin).length;
+ const stats=[['Cloud profiles',v.total,'All Firestore learning profiles'],['New registrations (7 days)',registered.reduce((a,b)=>a+b,0),'Synced registration dates'],['Active learners today',daily.at(-1),'Answered a question · MYT'],['Average XP',avg,'Loaded profiles · max 2,250'],['Course completed',complete,'9 lessons mastered'],['Metadata synced',synced,`of ${n} loaded profiles`]];
+ show(`${adminHead()}<div class="admin-toolbar"><span class="meta">225 questions · 3 levels · 9 lessons</span>${btn('↻ Refresh dashboard','adminRefresh','secondary')}</div><p class="admin-scope meta">Analytics and CSV cover ${n} loaded Firestore profiles${v.truncated?' (limited to the first 500 by UID; not all profiles)':''}. Dates and activity use Malaysia time (MYT). Missing account details are excluded from date counts. Activity history starts with V6.1.5.</p><div class="admin-stats analytics-stats">${stats.map(([label,value,sub])=>`<article class="card admin-stat"><p>${label}</p><strong>${Number(value).toLocaleString('en-US')}</strong><small>${sub}</small></article>`).join('')}</div><div class="admin-charts">${adminBars('New registrations','Last 7 calendar days · synced registration dates',days.map((d,i)=>[d.slice(5),registered[i]]))}${adminBars('Daily active learners','Last 7 calendar days · recorded question answers',days.map((d,i)=>[d.slice(5),daily[i]]))}</div><article class="card admin-levels"><h2>Learning level completion</h2><p class="meta">Learners mastering all 3 lessons in each level · loaded profiles</p>${levels.map((lv,l)=>{const count=rows.filter(r=>r.levels[l]===lv.lessons.length).length;return `<div class="admin-level"><b>${lv.icon} ${lv.name}</b>${bar(n?Math.round(count/n*100):0)}<span>${count}/${n}</span></div>`;}).join('')}</article><article class="card admin-users"><div class="admin-toolbar"><div><h2>Learning profiles</h2><p id="adminPageInfo" class="meta"></p></div><label class="admin-search">Search loaded profiles<input id="adminSearch" placeholder="Search username, email or UID" type="search" autocomplete="off"></label></div><div class="admin-table-wrap" tabindex="0" role="region" aria-label="Learner progress table"><table class="admin-table"><thead><tr>${['Username','Email','Registered (MYT)','Last login (MYT)','User UID','XP','Mastered','Beginner','Intermediate','Advanced','Open quizzes','Last saved (MYT)'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody></tbody></table><p id="adminEmpty" class="meta" hidden>No matching profiles.</p></div><div class="actions">${btn('← Previous','adminPrev','secondary')}${btn('Next page →','adminNext','secondary')}</div></article><article class="card admin-export"><h2>Export learning profiles</h2><p class="meta">Download all matching loaded profiles, not only this page. Email addresses are personal information; keep exports private.</p><div class="admin-export-options"><label><input type="checkbox" id="csvIdentity" checked> Username &amp; email</label><label><input type="checkbox" id="csvDates" checked> Account dates &amp; last saved</label><label><input type="checkbox" id="csvProgress" checked> XP &amp; learning progress</label><label><input type="checkbox" id="csvUid" checked> User UID</label></div><button type="button" class="primary" id="adminExport">↓ Export CSV</button><p class="meta" id="adminExportStatus" role="status"></p></article><article class="card admin-note"><h3>Account management &amp; privacy</h3><p>Profiles reflect Firestore, not the complete Authentication user list. Account dates and email are mirrored from the signed-in learner’s Firebase Auth account; older accounts sync when they log in again. They are client-written, not audit-grade records. Last login is distinct from last saved progress. Activity uses the device’s MYT calendar date when an answer is checked and saved; historical activity before V6.1.5 is unavailable. XP is self-reported. No passwords are stored or displayed. Use Firebase Console for authoritative account management.</p><a class="secondary" href="https://console.firebase.google.com/project/malayquest-f88e8/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase Authentication ↗</a><p class="meta">Refresh reads up to 501 profiles and an aggregate count. Firestore quotas apply. Admin access is enforced by the existing rules.</p></article>`,'admin');
+ const search=document.querySelector('#adminSearch');search.value=v.search;search.addEventListener('input',()=>{v.search=search.value;v.page=0;renderAdminTable(v);});document.querySelector('#adminExport').addEventListener('click',()=>exportAdmin(v));renderAdminTable(v);
+}
+function renderAdminTable(v){
+ if(!adminLive(v))return;const matched=matchingRows(v),n=matched.length,start=v.page*ADMIN_PAGE_SIZE,rows=matched.slice(start,start+ADMIN_PAGE_SIZE);
+ const missing='<span class="meta">Not synced</span>';
+ app.querySelector('.admin-table tbody').innerHTML=rows.map(r=>`<tr><td class="admin-username">${r.name?escapeHTML(r.name):missing}</td><td class="admin-email">${r.email?escapeHTML(r.email):missing}</td><td>${escapeHTML(adminDate(r.registered))}</td><td>${escapeHTML(adminDate(r.lastLogin))}</td><td><code>${escapeHTML(r.uid)}</code></td><td>${r.xp}</td><td>${r.mastered}/9</td>${r.levels.map(x=>`<td>${x}/3</td>`).join('')}<td>${r.drafts}</td><td>${escapeHTML(r.updated?adminDate(r.updated):'—')}</td></tr>`).join('');
+ document.querySelector('#adminPageInfo').textContent=n?`Showing ${start+1}–${start+rows.length} of ${n} matching · page ${v.page+1}`:'No matching profiles';document.querySelector('#adminEmpty').hidden=n>0;app.querySelector('[data-action=adminPrev]').disabled=v.page===0;app.querySelector('[data-action=adminNext]').disabled=start+rows.length>=n;document.querySelector('#adminExport').disabled=n===0;
+}
+// Prevent spreadsheet formula injection from user-controlled profile values.
+function csvCell(value){let t=String(value??'');if(/^[\s\uFEFF]*[=+\-@]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+async function exportAdmin(v){
+ if(!adminLive(v)||!adminAllowed||v.exporting)return;
+ const out=document.querySelector('#adminExportStatus'),button=document.querySelector('#adminExport');
+ const selected=['csvIdentity','csvDates','csvProgress','csvUid'].map(id=>document.querySelector('#'+id).checked);
+ if(!selected.some(Boolean)){out.textContent='Select at least one field group.';return;}
+ const rows=matchingRows(v);if(!rows.length){out.textContent='No matching profiles to export.';return;}
+ v.exporting=true;button.disabled=true;out.textContent='Checking admin access…';
+ try{if(!await requireAdmin(v))return;const columns=[];
+  if(selected[0])columns.push(['Username',r=>r.name],['Email',r=>r.email]);
+  if(selected[1])columns.push(['Registered (MYT)',r=>r.registered?adminDate(r.registered):''],['Last login (MYT)',r=>r.lastLogin?adminDate(r.lastLogin):''],['Last saved (MYT)',r=>r.updated?adminDate(r.updated):'']);
+  if(selected[2])columns.push(['XP',r=>r.xp],['Mastered lessons (out of 9)',r=>r.mastered],['Beginner (out of 3)',r=>r.levels[0]],['Intermediate (out of 3)',r=>r.levels[1]],['Advanced (out of 3)',r=>r.levels[2]],['Open quizzes',r=>r.drafts]);
+  if(selected[3])columns.push(['User UID',r=>r.uid]);
+  const csv=[columns.map(c=>csvCell(c[0])).join(','),...rows.map(r=>columns.map(c=>csvCell(c[1](r))).join(','))].join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`MalayQuest_User_Report_${mytDay(new Date())}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);out.textContent=`Exported ${rows.length} matching profile(s). Keep the file private.`;
+ }catch(err){if(adminLive(v)){if(err?.code==='permission-denied'||!adminAllowed){adminAllowed=false;setAdminNav(false);adminError(err);}else out.textContent=message(err);}}
+ finally{v.exporting=false;if(adminLive(v))button.disabled=matchingRows(v).length===0;}
 }
 
 updateAccount();home();bootFirebase();
