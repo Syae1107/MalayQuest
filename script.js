@@ -1,0 +1,569 @@
+'use strict';
+// Each vocabulary item: Malay, English, example in Malay, example in English.
+const levels = [
+ {id:'beginner', name:'Beginner', rank:'LEVEL 01', icon:'🌱', tint:'#e1f2d8', description:'Start with everyday words, greetings and simple phrases.', lessons:[
+  {name:'Greetings & Politeness',icon:'👋',tip:'Selamat is commonly used in greetings. Terima kasih means thank you.',words:[['Selamat pagi','Good morning','Selamat pagi, cikgu.','Good morning, teacher.'],['Apa khabar?','How are you?','Hai, apa khabar?','Hi, how are you?'],['Terima kasih','Thank you','Terima kasih atas bantuan anda.','Thank you for your help.'],['Sama-sama','You’re welcome','Sama-sama, kawan.','You’re welcome, friend.'],['Maaf','Sorry','Maaf, saya lewat.','Sorry, I am late.']]},
+  {name:'Numbers & Colours',icon:'🔢',tip:'Malay numbers do not change according to gender. Satu, dua and tiga mean one, two and three.',words:[['Satu','One','Saya ada satu buku.','I have one book.'],['Dua','Two','Saya ada dua pensel.','I have two pencils.'],['Tiga','Three','Ada tiga kerusi.','There are three chairs.'],['Merah','Red','Baju itu merah.','That shirt is red.'],['Biru','Blue','Langit berwarna biru.','The sky is blue.']]},
+  {name:'Everyday Essentials',icon:'☕',tip:'Saya means I or me. Use it when talking about yourself.',words:[['Air','Water','Saya mahu air.','I want water.'],['Nasi','Cooked rice','Saya makan nasi.','I eat rice.'],['Rumah','House','Ini rumah saya.','This is my house.'],['Kawan','Friend','Dia kawan saya.','He or she is my friend.'],['Buku','Book','Ini buku saya.','This is my book.']]}
+ ]},
+ {id:'intermediate',name:'Intermediate',rank:'LEVEL 02',icon:'🧭',tint:'#ffedc2',description:'Build sentences and communicate in real-life situations.',lessons:[
+  {name:'Food & Ordering',icon:'🍜',tip:'Use boleh (can/may) and tolong (please/help) to make polite requests.',words:[['Berapa harganya?','How much does it cost?','Berapa harganya, encik?','How much does it cost, sir?'],['Saya mahu memesan','I would like to order','Saya mahu memesan nasi goreng.','I would like to order fried rice.'],['Tidak pedas','Not spicy','Saya mahu makanan yang tidak pedas.','I want food that is not spicy.'],['Sedap','Delicious','Makanan ini sedap.','This food is delicious.'],['Boleh saya bayar?','May I pay?','Boleh saya bayar sekarang?','May I pay now?']]},
+  {name:'Directions & Travel',icon:'🚌',tip:'Di mana means where. Ke mana asks where someone is going.',words:[['Di mana','Where','Di mana tandas?','Where is the toilet?'],['Belok kiri','Turn left','Belok kiri di simpang itu.','Turn left at that junction.'],['Belok kanan','Turn right','Belok kanan selepas kedai.','Turn right after the shop.'],['Jalan terus','Go straight','Jalan terus hingga ke stesen.','Go straight until you reach the station.'],['Stesen bas','Bus station','Di mana stesen bas?','Where is the bus station?']]},
+  {name:'Daily Conversations',icon:'💬',tip:'Malay often uses time words rather than changing the verb: sudah = already, akan = will.',words:[['Saya sedang belajar','I am studying','Saya sedang belajar Bahasa Melayu.','I am studying Malay.'],['Saya sudah makan','I have eaten','Saya sudah makan tengah hari.','I have had lunch.'],['Saya akan datang','I will come','Saya akan datang esok.','I will come tomorrow.'],['Pukul berapa?','What time?','Pukul berapa kelas bermula?','What time does class begin?'],['Saya tidak faham','I do not understand','Maaf, saya tidak faham.','Sorry, I do not understand.']]}
+ ]},
+ {id:'advanced',name:'Advanced',rank:'LEVEL 03',icon:'🏆',tint:'#e7e4fa',description:'Express opinions, use formal Malay and explore idioms.',lessons:[
+  {name:'Opinions & Connectors',icon:'🧠',tip:'Connectors help you explain reasons, contrast ideas and draw conclusions.',words:[['Pada pendapat saya','In my opinion','Pada pendapat saya, pendidikan sangat penting.','In my opinion, education is very important.'],['Walaupun','Although','Walaupun penat, dia tetap belajar.','Although tired, he or she keeps studying.'],['Oleh itu','Therefore','Hujan lebat. Oleh itu, kami tidak keluar.','It is raining heavily. Therefore, we are not going out.'],['Selain itu','In addition','Selain itu, kita perlu menjaga kesihatan.','In addition, we need to take care of our health.'],['Sehubungan dengan itu','In that connection','Sehubungan dengan itu, mesyuarat akan diadakan.','In that connection, a meeting will be held.']]},
+  {name:'Formal Malay',icon:'✉️',tip:'Formal expressions are useful for work, university and official correspondence.',words:[['Kerjasama','Cooperation','Kerjasama anda amat dihargai.','Your cooperation is greatly appreciated.'],['Permohonan','Application or request','Permohonan itu telah diterima.','The application has been received.'],['Maklum balas','Feedback','Kami menantikan maklum balas anda.','We look forward to your feedback.'],['Tanggungjawab','Responsibility','Ini tanggungjawab kita bersama.','This is our shared responsibility.'],['Sukacita dimaklumkan','We are pleased to inform you','Sukacita dimaklumkan bahawa program itu diluluskan.','We are pleased to inform you that the programme has been approved.']]},
+  {name:'Malay Idioms & Proverbs',icon:'📚',tip:'Idioms are often figurative. Learn their intended meaning rather than translating each word literally.',words:[['Ringan tulang','Helpful and hardworking','Ali ringan tulang ketika membantu keluarganya.','Ali is helpful and hardworking when helping his family.'],['Buah tangan','A gift brought back from a trip or visit','Dia membawa buah tangan dari Melaka.','He or she brought a gift back from Melaka.'],['Ambil berat','To care or show concern','Ibu selalu mengambil berat tentang kami.','Mother always cares about us.'],['Bagai aur dengan tebing','Mutual support and cooperation','Penduduk kampung bagai aur dengan tebing.','The villagers support one another.'],['Sedikit-sedikit, lama-lama menjadi bukit','Small efforts accumulate over time','Simpan wang setiap hari; sedikit-sedikit, lama-lama menjadi bukit.','Save money every day; small efforts accumulate over time.']]}
+ ]}
+];
+
+// Additional sentence material, grouped by the nine lessons.
+const sentenceBank = [
+ [
+  [
+   "Saya berasal dari Jepun.",
+   "I am from Japan.",
+   "berasal",
+   [
+    "Saya dari Jepun."
+   ]
+  ],
+  [
+   "Selamat malam, ibu.",
+   "Good night, mother.",
+   "malam",
+   [
+    "Selamat malam, emak."
+   ]
+  ],
+  [
+   "Nama saya Amir.",
+   "My name is Amir.",
+   "Nama",
+   [
+    "Nama saya ialah Amir."
+   ]
+  ],
+  [
+   "Maaf, saya tidak tahu.",
+   "Sorry, I do not know.",
+   "Maaf",
+   [
+    "Maaf, saya tak tahu."
+   ]
+  ],
+  [
+   "Terima kasih kerana datang.",
+   "Thank you for coming.",
+   "kerana",
+   [
+    "Terima kasih sebab datang."
+   ]
+  ]
+ ],
+ [
+  [
+   "Saya ada empat buku.",
+   "I have four books.",
+   "empat",
+   [
+    "Saya mempunyai empat buku."
+   ]
+  ],
+  [
+   "Kasut saya berwarna hitam.",
+   "My shoes are black.",
+   "hitam",
+   [
+    "Kasut saya hitam."
+   ]
+  ],
+  [
+   "Ada lima orang murid.",
+   "There are five students.",
+   "lima",
+   [
+    "Terdapat lima orang murid."
+   ]
+  ],
+  [
+   "Beg itu berwarna hijau.",
+   "That bag is green.",
+   "hijau",
+   [
+    "Beg itu hijau."
+   ]
+  ],
+  [
+   "Saya mahu dua biji epal.",
+   "I want two apples.",
+   "dua",
+   [
+    "Saya hendak dua biji epal.",
+    "Saya nak dua biji epal."
+   ]
+  ]
+ ],
+ [
+  [
+   "Saya minum air setiap hari.",
+   "I drink water every day.",
+   "minum",
+   []
+  ],
+  [
+   "Ibu saya memasak nasi.",
+   "My mother cooks rice.",
+   "memasak",
+   [
+    "Ibu saya masak nasi.",
+    "Emak saya memasak nasi."
+   ]
+  ],
+  [
+   "Dia membaca buku di rumah.",
+   "He reads a book at home.",
+   "membaca",
+   [
+    "Dia membaca sebuah buku di rumah.",
+    "Dia baca buku di rumah."
+   ]
+  ],
+  [
+   "Kami pergi ke sekolah.",
+   "We go to school.",
+   "sekolah",
+   [
+    "Kami ke sekolah."
+   ]
+  ],
+  [
+   "Saya suka kucing.",
+   "I like cats.",
+   "suka",
+   []
+  ]
+ ],
+ [
+  [
+   "Boleh saya lihat menu?",
+   "May I see the menu?",
+   "menu",
+   [
+    "Bolehkah saya melihat menu?",
+    "Boleh saya melihat menu?"
+   ]
+  ],
+  [
+   "Saya mahu segelas air suam.",
+   "I would like a glass of warm water.",
+   "segelas",
+   [
+    "Saya hendak segelas air suam.",
+    "Saya ingin segelas air suam.",
+    "Saya nak segelas air suam."
+   ]
+  ],
+  [
+   "Tolong jangan letak cili.",
+   "Please do not add chili.",
+   "jangan",
+   [
+    "Tolong jangan masukkan cili."
+   ]
+  ],
+  [
+   "Adakah makanan ini halal?",
+   "Is this food halal?",
+   "halal",
+   [
+    "Makanan ini halal ke?",
+    "Makanan ini halal?"
+   ]
+  ],
+  [
+   "Kami mahu membayar secara tunai.",
+   "We would like to pay in cash.",
+   "tunai",
+   [
+    "Kami mahu bayar secara tunai.",
+    "Kami hendak membayar secara tunai."
+   ]
+  ]
+ ],
+ [
+  [
+   "Berapa jauh stesen kereta api?",
+   "How far is the train station?",
+   "jauh",
+   [
+    "Sejauh manakah stesen kereta api?"
+   ]
+  ],
+  [
+   "Saya hendak pergi ke lapangan terbang.",
+   "I want to go to the airport.",
+   "lapangan terbang",
+   [
+    "Saya mahu pergi ke lapangan terbang.",
+    "Saya nak pergi ke lapangan terbang."
+   ]
+  ],
+  [
+   "Kedai itu di sebelah bank.",
+   "The shop is next to the bank.",
+   "sebelah",
+   [
+    "Kedai itu terletak di sebelah bank."
+   ]
+  ],
+  [
+   "Tolong berhenti di sini.",
+   "Please stop here.",
+   "berhenti",
+   [
+    "Sila berhenti di sini."
+   ]
+  ],
+  [
+   "Bas akan tiba dalam sepuluh minit.",
+   "The bus will arrive in ten minutes.",
+   "tiba",
+   [
+    "Bas akan sampai dalam sepuluh minit.",
+    "Bas akan tiba dalam 10 minit."
+   ]
+  ]
+ ],
+ [
+  [
+   "Saya belum menyiapkan kerja rumah.",
+   "I have not finished my homework.",
+   "belum",
+   [
+    "Saya belum siapkan kerja rumah."
+   ]
+  ],
+  [
+   "Kami sedang menunggu bas.",
+   "We are waiting for the bus.",
+   "sedang",
+   [
+    "Kami tengah menunggu bas."
+   ]
+  ],
+  [
+   "Semalam saya pergi ke pasar.",
+   "Yesterday I went to the market.",
+   "Semalam",
+   [
+    "Saya pergi ke pasar semalam."
+   ]
+  ],
+  [
+   "Boleh anda ulang sekali lagi?",
+   "Could you repeat that once more?",
+   "ulang",
+   [
+    "Bolehkah anda mengulanginya sekali lagi?",
+    "Boleh awak ulang sekali lagi?"
+   ]
+  ],
+  [
+   "Saya akan menghubungi anda petang ini.",
+   "I will contact you this afternoon.",
+   "petang",
+   [
+    "Saya akan menghubungi awak petang ini.",
+    "Saya akan hubungi anda petang ini."
+   ]
+  ]
+ ],
+ [
+  [
+   "Walaupun hujan lebat, kami tetap pergi ke kelas.",
+   "Although it was raining heavily, we still went to class.",
+   "Walaupun",
+   [
+    "Meskipun hujan lebat, kami tetap pergi ke kelas."
+   ]
+  ],
+  [
+   "Pada pendapat saya, membaca dapat menambah ilmu.",
+   "In my opinion, reading can increase knowledge.",
+   "pendapat",
+   [
+    "Pada pandangan saya, membaca dapat menambah ilmu."
+   ]
+  ],
+  [
+   "Dia tidak sihat. Oleh itu, dia berehat di rumah.",
+   "He is unwell. Therefore, he rests at home.",
+   "Oleh itu",
+   [
+    "Dia tidak sihat. Oleh sebab itu, dia berehat di rumah."
+   ]
+  ],
+  [
+   "Selain itu, kita perlu menghormati orang lain.",
+   "In addition, we need to respect other people.",
+   "menghormati",
+   [
+    "Di samping itu, kita perlu menghormati orang lain."
+   ]
+  ],
+  [
+   "Jika kita berusaha, kita boleh mencapai kejayaan.",
+   "If we make an effort, we can achieve success.",
+   "Jika",
+   [
+    "Sekiranya kita berusaha, kita boleh mencapai kejayaan."
+   ]
+  ]
+ ],
+ [
+  [
+   "Kami memohon maaf atas kelewatan tersebut.",
+   "We apologize for the delay.",
+   "kelewatan",
+   [
+    "Kami meminta maaf atas kelewatan tersebut.",
+    "Kami memohon maaf atas kelewatan itu."
+   ]
+  ],
+  [
+   "Sila hantar dokumen sebelum hari Jumaat.",
+   "Please submit the document before Friday.",
+   "sebelum",
+   [
+    "Sila serahkan dokumen sebelum hari Jumaat."
+   ]
+  ],
+  [
+   "Pihak kami telah menerima permohonan anda.",
+   "We have received your application.",
+   "permohonan",
+   [
+    "Kami telah menerima permohonan anda.",
+    "Kami sudah menerima permohonan anda."
+   ]
+  ],
+  [
+   "Mesyuarat itu akan diadakan pada hari Isnin.",
+   "The meeting will be held on Monday.",
+   "diadakan",
+   [
+    "Mesyuarat tersebut akan diadakan pada hari Isnin."
+   ]
+  ],
+  [
+   "Terima kasih atas kerjasama yang diberikan.",
+   "Thank you for the cooperation provided.",
+   "kerjasama",
+   [
+    "Terima kasih atas kerjasama anda."
+   ]
+  ]
+ ],
+ [
+  [
+   "Aina ringan tulang dan suka membantu jirannya.",
+   "Aina is hardworking and likes helping her neighbours. (Use ringan tulang.)",
+   "ringan tulang",
+   [
+    "Aina ringan tulang dan suka menolong jirannya."
+   ]
+  ],
+  [
+   "Ayah membawa buah tangan dari Sabah.",
+   "Father brought a gift back from Sabah. (Use buah tangan.)",
+   "buah tangan",
+   [
+    "Bapa membawa buah tangan dari Sabah."
+   ]
+  ],
+  [
+   "Guru itu mengambil berat tentang murid-muridnya.",
+   "That teacher cares about the students. (Use mengambil berat.)",
+   "mengambil berat",
+   [
+    "Cikgu itu mengambil berat tentang murid-muridnya."
+   ]
+  ],
+  [
+   "Mereka bekerjasama bagai aur dengan tebing.",
+   "They work together in mutual support. (Use bagai aur dengan tebing.)",
+   "bagai aur dengan tebing",
+   [
+    "Mereka bekerjasama seperti aur dengan tebing."
+   ]
+  ],
+  [
+   "Kita perlu bersabar kerana usaha kecil membawa hasil yang besar.",
+   "We need to be patient because small efforts bring big results.",
+   "bersabar",
+   [
+    "Kita harus bersabar kerana usaha kecil membawa hasil yang besar."
+   ]
+  ]
+ ]
+];
+const QUIZ_SIZE = 25;
+const PASS_SCORE = 20;
+const app = document.querySelector('#app');
+const storageKey = 'malayquest-v3';
+const readStore = (key, fallback) => { try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;} };
+const writeStore = (key, value) => {try {localStorage.setItem(key, JSON.stringify(value));return true;} catch {return false;}};
+const guestKey='malayquest-v4-guest';
+let activeUser=null, saved={}, drafts={};
+function loadGuest(){const data=readStore(guestKey,null);saved=data?.scores||readStore(storageKey,{});drafts=data?.drafts||{};}
+loadGuest();
+let currentLevel=0, currentLesson=0, cardIndex=0, quiz=null, toastTimer;
+const lessonKey=(l,i)=>`${levels[l].id}-${i}`;
+const best=(l,i)=>Math.min(QUIZ_SIZE,Math.max(0,Number(saved[lessonKey(l,i)])||0));
+const completed=(l)=>levels[l].lessons.filter((_,i)=>best(l,i)>=PASS_SCORE).length;
+const allCompleted=()=>levels.reduce((n,_,l)=>n+completed(l),0);
+const xp=()=>levels.reduce((n,lv,l)=>n+lv.lessons.reduce((s,_,i)=>s+best(l,i)*10,0),0);
+const bar=(p)=>`<div class="meter" role="progressbar" aria-label="Progress" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><span style="width:${p}%"></span></div>`;
+const btn=(label,action,cls='primary',extra='')=>`<button type="button" class="${cls}" data-action="${action}" ${extra}>${label}</button>`;
+function toast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3500);}
+function save(debounce=false,reset=false){
+ if(activeUser){queueCloudSave(reset,debounce);}else if(!writeStore(guestKey,{scores:saved,drafts}))toast('Guest progress could not be stored in this browser.');
+ document.querySelector('#xp').textContent=xp();
+}
+function saveDraft(debounce=false){if(!quiz)return;drafts[lessonKey(currentLevel,currentLesson)]=quiz;save(debounce);}
+function show(html,page='learn',focus=true){app.innerHTML=html;document.querySelector('#xp').textContent=xp();document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(focus){window.scrollTo(0,0);app.focus({preventScroll:true});}}
+function levelCards(){return `<div class="cards">${levels.map((lv,l)=>`<article class="card level-card" style="--tint:${lv.tint}"><div class="level-top"><span class="level-icon" aria-hidden="true">${lv.icon}</span><span class="tag">${lv.rank}</span></div><h3>${lv.name}</h3><p>${lv.description}</p><div class="meta">3 lessons · 75 quiz questions</div>${bar(Math.round(completed(l)/3*100))}<div class="meta">${completed(l)} of 3 lessons mastered</div>${btn(completed(l)===3?'Review level →':completed(l)?'Continue learning →':'Explore level →',`level:${l}`)}</article>`).join('')}</div>`;}
+function home(){show(`<section class="hero"><div><span class="eyebrow">✦ YOUR LANGUAGE ADVENTURE</span><h1>Speak Malay.<br><em>Connect more.</em></h1><p>Discover Bahasa Melayu through bite-sized lessons, everyday conversations and interactive quizzes. Start from zero, learn at your own pace.</p>${btn('Start learning →','continue')} ${btn('Start a quiz →','practice','secondary hero-quiz')}</div><div class="hero-art" aria-hidden="true"><div class="orbit"><div class="word-card"><small>WORD OF WELCOME</small><b>Selamat datang!</b><small>Welcome!</small></div></div><div class="float one">🇲🇾 Bahasa Melayu</div><div class="float two">✦ Learn · Practice · Grow</div></div></section><section><div class="section-head"><div><span class="eyebrow">THE LEARNING PATH</span><h2>Choose your level</h2><p>Three levels, nine lessons, 225 interactive questions.</p></div></div>${levelCards()}</section><div class="feature-strip"><div><b>01 / Learn by example</b><p>Malay words with English meanings and sample sentences.</p></div><div><b>02 / Practice actively</b><p>Flashcards, pronunciation and instant quiz feedback.</p></div><div><b>03 / Track your progress</b><p>Earn XP and master lessons at your own pace.</p></div></div>`,'home');}
+function learn(){show(`<div class="page-head"><span class="eyebrow">LEARNING PATH</span><h1>Choose your level</h1><p>All levels are open. Start with the one that suits your ability.</p></div>${levelCards()}`);}
+function level(l){currentLevel=l;const lv=levels[l];show(`${btn('← All levels','learn','back')}<div class="page-head"><span class="eyebrow">${lv.rank}</span><h1>${lv.icon} ${lv.name}</h1><p>${lv.description}</p></div>${lv.lessons.map((ls,i)=>`<article class="card lesson-row"><span class="level-icon" style="--tint:${lv.tint}" aria-hidden="true">${ls.icon}</span><div><h3>${i+1}. ${ls.name}</h3><p>5 words & phrases · 25 quiz questions · ${best(l,i)>=PASS_SCORE?'Mastered ✓':`Best score: ${best(l,i)}/${QUIZ_SIZE}`}</p></div><div class="lesson-buttons">${btn(best(l,i)>=PASS_SCORE?'Review →':'Start lesson →',`lesson:${i}`)}${btn(drafts[lessonKey(l,i)]?'Resume quiz →':'Start quiz →',`quickQuiz:${l}:${i}`,'secondary')}</div></article>`).join('')}`);}
+function study(){const lv=levels[currentLevel],ls=lv.lessons[currentLesson],w=ls.words[cardIndex];show(`${btn('← '+lv.name,`level:${currentLevel}`,'back')}<div class="page-head"><span class="eyebrow">${lv.rank} / LESSON ${currentLesson+1}</span><h1>${ls.name}</h1><p>Read the Malay phrase, its meaning and the example sentence.</p></div><div class="lesson-layout"><div><article class="card study-card"><span class="eyebrow">FLASHCARD ${cardIndex+1} OF ${ls.words.length}</span><h2 lang="ms">${w[0]}</h2><div class="meaning">${w[1]}</div>${btn('🎙 Practice speaking','mic','secondary mic-button')}<p id="micStatus" class="meta" aria-live="polite"></p><div class="example"><b lang="ms">${w[2]}</b><p>${w[3]}</p></div></article>${bar(Math.round((cardIndex+1)/ls.words.length*100))}<div class="actions">${btn('← Previous','prev','secondary',cardIndex===0?'disabled':'')}${cardIndex<ls.words.length-1?btn('Next word →','next'):btn('Start quiz →','quiz')}</div></div><aside class="card side"><h3>Learning tip</h3><p>${ls.tip}</p><h3>Vocabulary</h3><ul class="word-list">${ls.words.map(v=>`<li><b lang="ms">${v[0]}</b><span>${v[1]}</span></li>`).join('')}</ul>${btn('Go to quiz →','quiz','secondary')}</aside></div><article class="card sentence-study"><h3>Extra sentence practice</h3><p>Read these sentences before trying the expanded quiz.</p>${sentenceBank[currentLevel*3+currentLesson].map(([ms,en])=>`<div class="review-row"><b lang="ms">${escapeHTML(ms)}</b><p>${escapeHTML(en)}</p></div>`).join('')}</article>`);}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function practice(){show(`<div class="page-head"><span class="eyebrow">INTERACTIVE PRACTICE</span><h1>Test your Malay</h1><p>Choose any topic. Choose answers, translate sentences, fill in blanks or arrange words into sentences. No lesson required.</p></div>${levels.map((lv,l)=>`<section class="practice-level"><div class="section-head"><div><span class="eyebrow">${lv.rank}</span><h2>${lv.icon} ${lv.name}</h2></div></div><div class="cards">${lv.lessons.map((ls,i)=>`<article class="card level-card" style="--tint:${lv.tint}"><span class="level-icon">${ls.icon}</span><h3>${ls.name}</h3><p>25 questions · vocabulary, sentences & word order</p><div class="meta">Best score: ${best(l,i)}/${QUIZ_SIZE}</div>${btn(drafts[lessonKey(l,i)]?'Resume quiz →':'Start quiz →',`quickQuiz:${l}:${i}`)}</article>`).join('')}</div></section>`).join('')}`,'practice');}
+const normalizeAnswer = value => String(value).normalize('NFKC').toLocaleLowerCase('ms').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const escapeHTML = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function buildQuestions(l,i){
+  const words=levels[l].lessons[i].words, extra=sentenceBank[l*3+i];
+  const choices=(correct,other)=>shuffle([correct,...shuffle([...new Set(other.filter(x=>normalizeAnswer(x)!==normalizeAnswer(correct)))]).slice(0,3)]);
+  const hintFor=value=>value.split(/\s+/).map(part=>part[0]+'…').join(' ');
+  const vocabulary=words.map((w,j)=>({type:'choice',label:'VOCABULARY',prompt:j%2===0?`What does “${w[0]}” mean?`:`Which Malay phrase means “${w[1]}”?`,audioText:w[0],preAudio:j%2===0,correct:w[j%2===0?1:0],options:choices(w[j%2===0?1:0],words.map(v=>v[j%2===0?1:0])),explanation:`${w[0]} = ${w[1]}`}));
+  const meaning=words.map(w=>({type:'choice',label:'SENTENCE MEANING',prompt:`Choose the English meaning: “${w[2]}”`,audioText:w[2],preAudio:true,correct:w[3],options:choices(w[3],words.map(v=>v[3])),explanation:`${w[2]} = ${w[3]}`}));
+  const translation=extra.map(([ms,en,blank,alternatives])=>({type:'typing',label:'TRANSLATE THE SENTENCE',prompt:`Translate into Malay: “${en}”`,audioText:ms,correct:ms,alternatives,explanation:`${ms} = ${en}`,hint:hintFor(ms)}));
+  const order=words.map(w=>{const tokens=w[2].replace(/[.,!?;:]/g,'').split(/\s+/);let scrambled=shuffle(tokens);if(scrambled.join(' ')===tokens.join(' '))scrambled=[...tokens.slice(1),tokens[0]];return {type:'order',label:'ARRANGE THE WORDS',prompt:`Build the Malay sentence: “${w[3]}”`,audioText:w[2],correct:w[2],tokens:scrambled,explanation:`${w[2]} = ${w[3]}`};});
+  const fill=extra.map(([ms,en,blank])=>({type:'typing',label:'FILL IN THE BLANK',prompt:`Complete the Malay sentence: ${ms.replace(blank,'_____')} (${en})`,audioText:ms,correct:blank,explanation:`${ms} = ${en}`,hint:hintFor(blank)}));
+  // Each section progresses from recognition to production; shuffle within sections.
+  return [vocabulary,meaning,fill,order,translation].flatMap(shuffle);
+}
+function startQuiz(fresh=false){const old=drafts[lessonKey(currentLevel,currentLesson)];if(!fresh&&old?.questions?.length===QUIZ_SIZE){quiz=old;renderQuiz(true);return;}quiz={index:0,score:0,selected:null,typed:'',ordered:[],checked:false,isCorrect:false,history:[],questions:buildQuestions(currentLevel,currentLesson)};saveDraft();renderQuiz(true);}
+function renderQuiz(focus=false){
+  const q=quiz.questions[quiz.index],answered=quiz.checked;
+  const ready=q.type==='typing'?quiz.typed.trim().length>0:q.type==='order'?quiz.ordered.length===q.tokens.length:quiz.selected!==null;
+  let options;
+  if(q.type==='choice')options=`<div role="group" aria-label="Answer choices">${q.options.map((o,i)=>`<button type="button" class="option ${answered&&o===q.correct?'correct':answered&&i===quiz.selected?'wrong':!answered&&i===quiz.selected?'selected':''}" data-action="answer:${i}" aria-pressed="${i===quiz.selected}" ${answered?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span>${escapeHTML(o)}</span>${answered&&o===q.correct?' ✓':answered&&i===quiz.selected?' ✕':''}</button>`).join('')}</div>`;
+  else if(q.type==='order')options=`<p class="answer-label">Tap each word in the correct order.</p><div class="word-build ${answered?(quiz.isCorrect?'correct':'wrong'):''}" aria-label="Your sentence" aria-live="polite">${quiz.ordered.length?quiz.ordered.map((j,k)=>btn(escapeHTML(q.tokens[j]),`removeWord:${k}`,'word-chip',answered?'disabled':`aria-label="Remove word ${escapeHTML(q.tokens[j])}"`)).join(''):'<span class="meta">Your sentence will appear here…</span>'}</div><div class="word-bank" aria-label="Available words">${q.tokens.map((word,j)=>btn(escapeHTML(word),`addWord:${j}`,'word-chip',answered||quiz.ordered.includes(j)?'disabled':'')).join('')}</div>${answered?'':btn('Clear sentence','clearWords','secondary clear-words')}<p class="meta typing-note">Tap a word in your sentence to remove it.</p>`;
+  else options=`<label class="answer-label" for="typedAnswer">${q.label==='FILL IN THE BLANK'?'Missing word or phrase':'Your answer in Malay'}</label><input class="answer-input ${answered?(quiz.isCorrect?'correct':'wrong'):''}" id="typedAnswer" type="text" maxlength="500" autocomplete="off" spellcheck="false" placeholder="Type your answer here…" value="${escapeHTML(quiz.typed)}" ${answered?'readonly':''}><p class="meta typing-note">Capital letters and punctuation do not matter. Use the vocabulary and wording taught in the lesson.</p>${answered?'':`<details class="hint"><summary>Need a hint?</summary><p>${escapeHTML(q.hint)}</p></details>`}`;
+  show(`<div class="quiz">${btn('← All practice topics','practice','back')}<div class="page-head"><span class="eyebrow">KNOWLEDGE CHECK · ${levels[currentLevel].name}</span><h1>${levels[currentLevel].lessons[currentLesson].name}</h1><p>Question ${quiz.index+1} of ${quiz.questions.length} · Score ${quiz.score}/${quiz.questions.length}</p></div>${bar(Math.round((quiz.index+(answered?1:0))/quiz.questions.length*100))}<article class="card quiz-card"><span class="tag">${q.label}</span><h2>${escapeHTML(q.prompt)}</h2><form id="quizForm">${options}${answered?`<div class="feedback ${quiz.isCorrect?'':'bad'}" role="status"><b>${quiz.isCorrect?'Correct! Well done.':'Not quite — keep practicing!'}</b><p>Model answer: ${escapeHTML(q.correct)}</p><p>${escapeHTML(q.explanation)}</p>${q.alternatives?.length?`<p>Also accepted: ${escapeHTML(q.alternatives.join(' / '))}</p>`:''}</div><div class="actions">${btn(quiz.index===quiz.questions.length-1?'See results →':'Next question →','nextQuestion')}</div>`:`<div class="actions"><button type="submit" class="primary" id="checkAnswer" ${ready?'':'disabled'}>Check answer →</button></div>`}</form></article></div>`,'practice',focus);
+}
+function answer(i){if(!quiz||quiz.checked||quiz.questions[quiz.index].type!=='choice'||!Number.isInteger(i)||i<0||i>=quiz.questions[quiz.index].options.length)return;quiz.selected=i;saveDraft();renderQuiz();app.querySelector(`[data-action="answer:${i}"]`)?.focus();}
+function orderWord(action,i){if(!quiz||quiz.checked||quiz.questions[quiz.index].type!=='order')return;const q=quiz.questions[quiz.index];if(action==='addWord'&&Number.isInteger(i)&&i>=0&&i<q.tokens.length&&!quiz.ordered.includes(i))quiz.ordered.push(i);else if(action==='removeWord'&&Number.isInteger(i)&&i>=0&&i<quiz.ordered.length)quiz.ordered.splice(i,1);else if(action==='clearWords')quiz.ordered=[];saveDraft();renderQuiz();const next=app.querySelector('.word-bank button:not(:disabled)')||app.querySelector('#checkAnswer');next?.focus();}
+function checkAnswer(){if(!quiz||quiz.checked)return;const q=quiz.questions[quiz.index];const input=app.querySelector('#typedAnswer');if(input)quiz.typed=input.value.slice(0,500);if(q.type==='order'&&quiz.ordered.length!==q.tokens.length)return;const value=q.type==='typing'?quiz.typed:q.type==='order'?quiz.ordered.map(i=>q.tokens[i]).join(' '):q.options[quiz.selected];if(typeof value!=='string'||!value.trim())return;quiz.isCorrect=[q.correct,...(q.alternatives||[])].some(a=>normalizeAnswer(value)===normalizeAnswer(a));quiz.checked=true;if(quiz.isCorrect)quiz.score++;quiz.history.push({prompt:q.prompt,value,correct:q.correct,ok:quiz.isCorrect});saveDraft();renderQuiz();app.querySelector('[data-action="nextQuestion"]')?.focus();}
+function advanceQuiz(){if(!quiz||!quiz.checked)return;if(quiz.index===quiz.questions.length-1){result();return;}quiz.index++;quiz.selected=null;quiz.typed='';quiz.ordered=[];quiz.checked=false;quiz.isCorrect=false;saveDraft();renderQuiz(true);}
+function result(){const previous=best(currentLevel,currentLesson),score=quiz.score;const passed=score>=PASS_SCORE;saved[lessonKey(currentLevel,currentLesson)]=Math.max(previous,score);delete drafts[lessonKey(currentLevel,currentLesson)];save();show(`<div class="quiz"><article class="card result"><span class="eyebrow">${passed?'LESSON MASTERED':'PRACTICE COMPLETE'}</span><h1>${passed?'Tahniah!':'Keep it up!'}</h1><div class="big">${score}/${QUIZ_SIZE}</div><h3>${Math.round(score/QUIZ_SIZE*100)}% correct · +${Math.max(0,score-previous)*10} XP</h3><p>${passed?'Congratulations! You mastered this lesson.':'Review the vocabulary and try again. You need 20 out of 25 to master the lesson.'}</p><div class="answer-review"><h3>Answer review</h3>${quiz.history.map((h,i)=>`<div class="review-row"><b>${h.ok?'✓':'✕'} ${i+1}. ${escapeHTML(h.prompt)}</b><p>Your answer: ${escapeHTML(h.value)}</p>${h.ok?'':`<p>Correct answer: ${escapeHTML(h.correct)}</p>`}</div>`).join('')}</div><div class="actions">${btn('Try again','freshQuiz','secondary')}${btn('Back to lessons',`level:${currentLevel}`,'secondary')}${currentLesson<2?btn('Next lesson →',`lesson:${currentLesson+1}`):currentLevel<2?btn('Next level →',`level:${currentLevel+1}`):btn('View progress →','progress')}</div></article></div>`);}
+function progress(){show(`<div class="page-head"><span class="eyebrow">YOUR ACHIEVEMENTS</span><h1>Learning progress</h1><p>Master a lesson by scoring at least 20 out of 25 (80%). XP is based on your best scores.</p></div><div class="stats"><article class="card stat"><p>Total XP</p><strong>${xp()}</strong></article><article class="card stat"><p>Mastered lessons</p><strong>${allCompleted()}/9</strong></article><article class="card stat"><p>Completion</p><strong>${Math.round(allCompleted()/9*100)}%</strong></article></div><article class="card"><h2>Level overview</h2>${levels.map((lv,l)=>`<div class="progress-row"><div><b>${lv.icon} ${lv.name}</b><br><small>${completed(l)} of 3 lessons mastered</small></div>${bar(Math.round(completed(l)/3*100))}${btn('View →',`level:${l}`,'secondary')}</div>`).join('')}</article><div class="actions"><p class="meta">${activeUser?'Your progress is linked to your online account. Check the cloud status above.':'Guest progress is saved on this browser. Create an account to keep separate progress.'} ${Object.keys(drafts).length?Object.keys(drafts).length+' quiz(es) in progress. Open Practice to resume.':''}</p>${btn('Reset progress','reset','secondary')}</div>`,'progress');}
+let recognition=null;
+function practiceMic(){const status=document.querySelector('#micStatus');if(!status)return;const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status.textContent='Speech recognition is unavailable in this browser.';return;}if(recognition){recognition.abort();recognition=null;status.textContent='Microphone stopped.';return;}const target=levels[currentLevel].lessons[currentLesson].words[cardIndex][0];const r=new R();recognition=r;r.lang='ms-MY';r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>{status.textContent='Listening… say the Malay phrase.';};r.onresult=e=>{const results=Array.from(e.results[0]).map(a=>a.transcript);const match=results.some(t=>normalizeAnswer(t)===normalizeAnswer(target));status.textContent='Heard: '+results[0]+(match?' · Text matches!':' · Try again and compare with the displayed phrase.');};r.onerror=e=>{status.textContent='Microphone unavailable: '+e.error+'.';};r.onend=()=>{if(recognition===r)recognition=null;};try{r.start();}catch{recognition=null;status.textContent='Could not start microphone.';}}
+function nextLesson(){for(let l=0;l<levels.length;l++){for(let i=0;i<3;i++){if(best(l,i)<PASS_SCORE){currentLevel=l;currentLesson=i;cardIndex=0;study();return;}}}progress();}
+function dispatch(action){if(authBusy||loadingAccount){return;}if(activeUser&&!cloudReady&&!['account','logout','retryLoad'].includes(action)){accountPage();return;}const [a,n,m]=action.split(':');if(a!=='mic'){if(recognition){recognition.abort();recognition=null;}}switch(a){case'account':accountPage();break;case'retryLoad':retryLoad();break;case'retrySave':flushCloud().catch(()=>{});break;case'logout':logout();break;case'mic':practiceMic();break;case'freshQuiz':startQuiz(true);break;case'home':home();break;case'learn':learn();break;case'progress':progress();break;case'practice':practice();break;case'quickQuiz':currentLevel=Number(n);currentLesson=Number(m);cardIndex=0;startQuiz();break;case'continue':nextLesson();break;case'level':level(Number(n));break;case'lesson':currentLesson=Number(n);cardIndex=0;study();break;case'prev':cardIndex=Math.max(0,cardIndex-1);study();break;case'next':cardIndex=Math.min(4,cardIndex+1);study();break;case'study':study();break;case'quiz':startQuiz();break;case'answer':answer(Number(n));break;case'addWord':case'removeWord':case'clearWords':orderWord(a,Number(n));break;case'nextQuestion':advanceQuiz();break;case'reset':document.querySelector('#resetDialog').showModal();break;}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action],[data-page]');if(b&&!b.disabled){e.preventDefault();dispatch(b.dataset.action||b.dataset.page);}});
+app.addEventListener('input',e=>{if(e.target.id==='typedAnswer'&&quiz&&!quiz.checked){quiz.typed=e.target.value.slice(0,500);saveDraft(true);const check=app.querySelector('#checkAnswer');if(check)check.disabled=!quiz.typed.trim();}});
+app.addEventListener('submit',e=>{if(e.target.id==='quizForm'){e.preventDefault();checkAnswer();}});
+document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();dispatch('home');});
+document.querySelector('#cancelReset').addEventListener('click',()=>document.querySelector('#resetDialog').close());
+document.querySelector('#confirmReset').addEventListener('click',()=>{if(authBusy||loadingAccount||activeUser&&!cloudReady)return;saved={};drafts={};quiz=null;save(false,true);document.querySelector('#resetDialog').close();progress();toast(activeUser?'Reset requested. Check cloud status.':'Progress reset.');});
+// Firebase online accounts. The public web config is not a service-account secret.
+const firebaseConfig = {
+ apiKey: "AIzaSyC-wkMiLeuBtfVRBN8F0IbGmvQcGobQswo",
+ authDomain: "malayquest-f88e8.firebaseapp.com",
+ projectId: "malayquest-f88e8",
+ storageBucket: "malayquest-f88e8.firebasestorage.app",
+ messagingSenderId: "994251781231",
+ appId: "1:994251781231:web:44e4928bc28d495963499a",
+ measurementId: "G-JCDSJHJE7T"
+};
+let sdk, auth, db, authBusy=false, loadingAccount=false, cloudReady=false, cloudError='', initError='';
+let cloudStatus='Connecting to Firebase…', lastQueued={}, pending={}, saveTimer, inFlight=null;
+const keys=levels.flatMap((lv,l)=>lv.lessons.map((_,i)=>lessonKey(l,i)));
+const userDoc=uid=>sdk.doc(db,'users',uid);
+const clone=x=>JSON.parse(JSON.stringify(x));
+function status(text){cloudStatus=text;const el=document.querySelector('#cloudStatus');if(el)el.textContent=text;}
+function updateAccount(){document.querySelector('#accountButton').textContent=activeUser?'👤 '+activeUser.name:'👤 Log in';}
+function timeout(p,ms=12000){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('Connection timed out. Check your internet and try again.')),ms);})]).finally(()=>clearTimeout(t));}
+function message(err){const code=err?.code||'';return ({'auth/invalid-credential':'Incorrect email or password.','auth/wrong-password':'Incorrect email or password.','auth/user-not-found':'Incorrect email or password.','auth/email-already-in-use':'This email already has an account. Log in instead.','auth/weak-password':'Choose a stronger password.','auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication.','auth/network-request-failed':'Network unavailable. Check your internet connection.','auth/invalid-api-key':'Check the Firebase web configuration.','auth/too-many-requests':'Too many attempts. Try again later.','permission-denied':'Firestore access denied. Check your database and security rules.','unavailable':'Cloud database unavailable. Check your connection.'})[code]||err?.message||'Something went wrong. Please try again.';}
+function lessonData(k){return {score:Math.min(QUIZ_SIZE,Math.max(0,Number(saved[k])||0)),draft:drafts[k]?JSON.stringify(drafts[k]):null};}
+function queueCloudSave(reset=false,debounce=false){
+ if(!cloudReady)return;
+ for(const k of keys){const value=lessonData(k),encoded=JSON.stringify(value);if(reset||lastQueued[k]!==encoded){pending[k]=value;lastQueued[k]=encoded;}}
+ if(!Object.keys(pending).length)return;
+ status('☁ Saving progress…');clearTimeout(saveTimer);
+ if(debounce){saveTimer=setTimeout(()=>flushCloud().catch(()=>{}),500);}else{flushCloud().catch(()=>{});}
+}
+async function flushCloud(){
+ clearTimeout(saveTimer);
+ if(!cloudReady||!activeUser)return;
+ if(inFlight){await inFlight;return flushCloud();}
+ if(!Object.keys(pending).length)return;
+ const uid=activeUser.id, patch=pending;pending={};
+ status('☁ Saving progress…');
+ // Merge only changed lessons so different lessons do not overwrite each other.
+ const task=sdk.setDoc(userDoc(uid),{lessons:patch,updatedAt:sdk.serverTimestamp()},{merge:true});
+ inFlight=task;
+ try{await task;if(activeUser?.id===uid&&!Object.keys(pending).length)status('✓ Saved to cloud');}
+ catch(err){if(activeUser?.id===uid){pending={...patch,...pending};status('⚠ Not saved — retry in Account');toast(message(err));}throw err;}
+ finally{if(inFlight===task)inFlight=null;}
+ if(activeUser?.id===uid&&Object.keys(pending).length)return flushCloud();
+}
+function setIdentity(user){activeUser=user?{id:user.uid,name:user.displayName||user.email?.split('@')[0]||'Learner',email:user.email||''}:null;updateAccount();}
+async function loadUser(user,initial=null){
+ loadingAccount=true;cloudReady=false;cloudError='';clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;quiz=null;saved={};drafts={};setIdentity(user);
+ status('☁ Loading progress…');
+ try{
+  const snap=await timeout(sdk.getDocFromServer(userDoc(user.uid)));
+  const data=snap.exists()?snap.data():{};
+  for(const k of keys){const v=data.lessons?.[k];if(v){saved[k]=Math.min(QUIZ_SIZE,Math.max(0,Number(v.score)||0));if(typeof v.draft==='string'){try{const d=JSON.parse(v.draft);if(d?.questions?.length===QUIZ_SIZE&&Number.isInteger(d.index)&&d.index>=0&&d.index<QUIZ_SIZE&&Array.isArray(d.history)&&Array.isArray(d.ordered)&&typeof d.typed==='string')drafts[k]=d;}catch{}}}lastQueued[k]=JSON.stringify(lessonData(k));}
+  cloudReady=true;status('✓ Saved to cloud');
+  if(!snap.exists()||initial){if(initial){for(const k of keys){saved[k]=Math.max(Number(saved[k])||0,Number(initial.scores?.[k])||0);if(!drafts[k]&&initial.drafts?.[k]?.questions?.length===QUIZ_SIZE)drafts[k]=initial.drafts[k];}}queueCloudSave(!snap.exists());}
+  home();
+ }catch(err){cloudError=message(err);status('⚠ Cloud progress unavailable');accountPage();}
+ finally{loadingAccount=false;}
+}
+function guestSession(){clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;cloudReady=false;cloudError='';quiz=null;setIdentity(null);loadGuest();status('Guest · saved on this browser only');home();}
+async function bootFirebase(){
+ try{
+  const base='https://www.gstatic.com/firebasejs/13.4.0/';
+  const [core,authSDK,firestoreSDK]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  sdk={...authSDK,...firestoreSDK};const firebaseApp=core.initializeApp(firebaseConfig);auth=sdk.getAuth(firebaseApp);db=sdk.getFirestore(firebaseApp);
+  await sdk.setPersistence(auth,sdk.browserLocalPersistence);
+  sdk.onAuthStateChanged(auth,user=>{if(authBusy)return;if(user){if(activeUser?.id!==user.uid)loadUser(user);}else if(activeUser||cloudStatus==='Connecting to Firebase…'){guestSession();}},err=>{initError=message(err);status('⚠ Firebase connection failed');});
+ }catch(err){initError=message(err);status('⚠ Firebase unavailable · guest mode');if(!activeUser)accountPage();}
+}
+function accountPage(mode='login'){
+ if(activeUser){show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">MY CLOUD ACCOUNT</span><h1>Hello, ${escapeHTML(activeUser.name)}!</h1><p>${escapeHTML(activeUser.email)}</p><div class="account-note">${cloudReady?'Your XP, lesson results and unfinished quizzes are saved to Firebase when the cloud status confirms a save. Log in with the same account on another device to continue.':escapeHTML(cloudError||'Loading your cloud progress…')}</div><div class="actions">${cloudReady?btn('View my progress →','progress')+btn('Retry cloud save','retrySave','secondary'):btn('Retry loading progress','retryLoad')}${btn('Log out','logout','secondary')}</div><p class="meta">Internet connection required for cloud saving. Finish syncing before switching devices.</p></article></div>`,'account');return;}
+ const register=mode==='register';show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">YOUR MALAY JOURNEY</span><h1>${register?'Create account':'Welcome back'}</h1><p>${register?'Create an online account to save your learning progress.':'Log in to continue your Malay learning journey on any device.'}</p><div class="account-tabs"><button type="button" id="loginTab" class="${register?'secondary':'primary'}">Log in</button><button type="button" id="registerTab" class="${register?'primary':'secondary'}">Sign up</button></div><form id="accountForm" data-mode="${mode}">${register?'<label for="accountName">Display name</label><input id="accountName" maxlength="30" autocomplete="nickname" required>':''}<label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" maxlength="120" required><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="${register?'new-password':'current-password'}" ${register?'minlength="8"':''} maxlength="128" required>${register?'<label class="check-label"><input type="checkbox" id="importGuest"> Import current guest progress into my account</label>':''}<p id="accountError" class="account-error" role="alert">${escapeHTML(initError)}</p><button class="primary" type="submit">${register?'Create account':'Log in'} →</button>${register?'':'<button class="secondary" id="forgotPassword" type="button">Forgot password?</button>'}</form><div class="account-note"><b>Online account · Firebase</b><br>Your cloud-saved progress stays with your account even when you change devices or clear browser data. Guest progress is local only.</div>${btn('Continue as guest','home','secondary')}</article></div>`,'account');
+ document.querySelector('#loginTab').onclick=()=>accountPage('login');document.querySelector('#registerTab').onclick=()=>accountPage('register');
+ const forgot=document.querySelector('#forgotPassword');if(forgot)forgot.onclick=resetPassword;
+}
+async function resetPassword(){const email=document.querySelector('#accountEmail'),err=document.querySelector('#accountError');if(!auth){err.textContent='Firebase is not connected. Reload the page and try again.';return;}if(!email.value||!email.checkValidity()){err.textContent='Enter your email address first.';return;}try{await sdk.sendPasswordResetEmail(auth,email.value.trim());err.textContent='If an account exists, a password reset email will be sent.';}catch(e){err.textContent=message(e);}}
+async function handleAccount(e){e.preventDefault();if(authBusy)return;const form=e.target,error=form.querySelector('#accountError'),submit=form.querySelector('[type=submit]');if(!auth){error.textContent=initError||'Firebase is still connecting. Try again.';return;}authBusy=true;submit.disabled=true;error.textContent='';try{
+ const email=form.querySelector('#accountEmail').value.trim(),password=form.querySelector('#accountPassword').value;let credential,initial=null;
+ if(form.dataset.mode==='register'){const name=form.querySelector('#accountName').value.trim();if(!name||password.length<8)throw new Error('Enter a name and at least 8 password characters.');if(form.querySelector('#importGuest').checked)initial=clone({scores:saved,drafts});credential=await sdk.createUserWithEmailAndPassword(auth,email,password);try{await sdk.updateProfile(credential.user,{displayName:name});}catch(err){toast('Account created, but display name could not be saved.');}}
+ else{credential=await sdk.signInWithEmailAndPassword(auth,email,password);}
+ await loadUser(credential.user,initial);
+ }catch(err){error.textContent=message(err);}finally{authBusy=false;submit.disabled=false;}}
+async function retryLoad(){if(!auth?.currentUser||loadingAccount)return;await loadUser(auth.currentUser);}
+async function logout(){if(authBusy)return;authBusy=true;try{if(cloudReady){await timeout(flushCloud());}await sdk.signOut(auth);guestSession();toast('Logged out.');}catch(err){toast('Could not log out safely. '+message(err));}finally{authBusy=false;}}
+app.addEventListener('submit',e=>{if(e.target.id==='accountForm')handleAccount(e);});
+window.addEventListener('online',()=>{if(cloudReady)flushCloud().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cloudReady)flushCloud().catch(()=>{});});
+window.addEventListener('beforeunload',e=>{if(inFlight||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
+updateAccount();home();bootFirebase();
