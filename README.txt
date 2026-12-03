@@ -1,3 +1,67 @@
+MALAYQUEST V6.2 — STREAK, BADGES & COMMUNITY UPDATE
+====================================================
+Base: V6.1.6.1 Custom Avatar Edition (not the cancelled Back Navigation build).
+Only five requested features were added. The original 225 questions, learning
+layout, Firebase project, avatar, profile, leaderboard and analytics remain.
+
+DEPLOYMENT (required)
+1. Firebase Console > Authentication > Sign-in method > Google > Enable.
+   Select a project support email and Save. Keep Email/Password enabled.
+2. Authentication > Settings > Authorized domains: confirm your GitHub Pages
+   host syae1107.github.io. Add your own custom host only if used.
+3. Firestore Database > Rules: publish the entire supplied firestore.rules.
+   If other apps share your project, merge the announcement match into your
+   existing rules instead of overwriting unrelated rules. Keep users/admins/
+   leaderboard collections and data intact. No new project is required.
+4. Upload index.html, style.css and script.js to the existing GitHub repo;
+   commit and refresh after deployment. The HTML has updated cache versions.
+
+DAILY STREAK / BADGES
+- Checking at least one answer counts as a learning day in Malaysia time.
+- Existing recorded activityDays are reused; no dates are invented. Current
+  streak remains until the end of the next day. Best streak uses all recorded
+  activity. Guest dates remain local; explicit guest import also imports dates.
+- Nine badges are derived from recorded streaks and existing best scores.
+  Badges do not grant additional XP. Reset progress clears score-based badges
+  but not the previously recorded activity history or streak-based badges.
+- Activity and scores are client-written practice data, not anti-cheat records.
+
+GOOGLE SIGN-IN
+- New users: Continue with Google. Existing users should first log in using
+  their existing email/password, then Account > Link Google account, and
+  choose the intended Google account. Linking preserves the existing UID.
+- If a Google credential already belongs to another UID, no account merge or
+  progress transfer is attempted. Keep one account per email enabled. If a
+  user chooses a different Google account without linking, Firebase may create
+  a separate profile. Google popup support is required; allow popups or try
+  a regular browser rather than an embedded webview.
+- Google sign-in is not an email-verification requirement for password users.
+
+DARK MODE
+- Moon/sun toggle in the header. Preference is saved on this browser only.
+  Light mode is default. No changes to the original light palette.
+
+ADMIN ANNOUNCEMENT
+- Admin Dashboard > Admin announcement > Title and Message > Publish.
+  One public message is shown across the site (including guests). Unpublish
+  deletes only announcements/current. Never include personal or secret info.
+- Rules allow public get of that single document, no list, and restrict writes
+  and deletion to existing enabled admins. Other collections' rules unchanged.
+- No paid notification service, email broadcast or push notifications added.
+  Normal Firebase quotas apply. The site listens for announcement changes.
+
+TESTING
+- JS syntax and 225 generated questions verified. Chromium with simulated
+  local storage and Firebase tested theme persistence, streak/badge display,
+  Google sign-in/link flows, existing UID and 220 XP, announcement publish/
+  unpublish, text escaping and mobile progress page width. Live Firebase,
+  actual Google OAuth and deployed Firestore rule enforcement not tested.
+- Test using admin and regular accounts after deployment; a regular account
+  must not be able to write announcements or list private profiles. Check
+  that the same UID and XP appear after linking and logging in with Google.
+
+OLDER VERSION NOTES (historical; V6.2 deployment instructions take precedence)
+
 MALAYQUEST V6.1.6.1 — CUSTOM PHOTO AVATARS
 ===========================================
 Based on Profile & Leaderboard V6.1.6. Publish the supplied updated

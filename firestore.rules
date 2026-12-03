@@ -48,6 +48,21 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid && validLeaderboard(uid);
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // Public announcement contains only a title/message, never private profile data.
+    match /announcements/current {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['title','message','active','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','message','active','updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 1000
+        && request.resource.data.active == true
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
     match /admins/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;
       allow list, create, update, delete: if false;
