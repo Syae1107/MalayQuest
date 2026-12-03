@@ -63,6 +63,61 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
+    function maintenanceActive() {
+      return exists(/databases/$(database)/documents/settings/maintenance)
+        && get(/databases/$(database)/documents/settings/maintenance).data.active == true;
+    }
+    function blankLesson(lessons, key) {
+      let entry = lessons.get(key, {});
+      return entry.get('score', 0) == 0 && entry.get('draft', null) == null;
+    }
+    function emptyProgress(d) {
+      let lessons = d.get('lessons', {});
+      return lessons.keys().hasOnly(['beginner-0','beginner-1','beginner-2','intermediate-0','intermediate-1','intermediate-2','advanced-0','advanced-1','advanced-2'])
+        && blankLesson(lessons, 'beginner-0') && blankLesson(lessons, 'beginner-1') && blankLesson(lessons, 'beginner-2')
+        && blankLesson(lessons, 'intermediate-0') && blankLesson(lessons, 'intermediate-1') && blankLesson(lessons, 'intermediate-2')
+        && blankLesson(lessons, 'advanced-0') && blankLesson(lessons, 'advanced-1') && blankLesson(lessons, 'advanced-2')
+        && d.get('activityDays', {}).size() == 0 && d.get('questionAnalytics', {}).size() == 0;
+    }
+    match /settings/maintenance {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['active','message','updatedAt'])
+        && request.resource.data.keys().hasOnly(['active','message','updatedAt'])
+        && request.resource.data.active is bool
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /announcementHistory/{eventId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 50;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['action','title','message','createdAt'])
+        && request.resource.data.keys().hasOnly(['action','title','message','createdAt'])
+        && request.resource.data.action in ['publish','unpublish']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /reports/{reportId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid','kind','questionId','question','lesson','message','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['uid','kind','questionId','question','lesson','message','status','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['feedback','question']
+        && request.resource.data.questionId is string && request.resource.data.questionId.size() <= 80
+        && request.resource.data.question is string && request.resource.data.question.size() <= 500
+        && request.resource.data.lesson is string && request.resource.data.lesson.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 1000
+        && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open','resolved'];
+      allow delete: if false;
+    }
     match /admins/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;
       allow list, create, update, delete: if false;
@@ -70,9 +125,13 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
-      allow create, update: if request.auth != null && request.auth.uid == userId
-        && validProfilePhoto(request.resource.data);
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && validProfilePhoto(request.resource.data)
+        && (!maintenanceActive() || emptyProgress(request.resource.data));
+      allow update: if request.auth != null && request.auth.uid == userId
+        && validProfilePhoto(request.resource.data)
+        && (!maintenanceActive() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lessons','activityDays','questionAnalytics']));
+      allow delete: if request.auth != null && request.auth.uid == userId && !maintenanceActive();
     }
   }
 }

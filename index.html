@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#123b35">
   <title>MalayQuest | Learn Bahasa Melayu</title>
-  <link rel="stylesheet" href="style.css?v=6.2">
-  <script src="script.js?v=6.2" defer></script>
+  <link rel="stylesheet" href="style.css?v=6.3">
+  <script src="script.js?v=6.3" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#home" aria-label="MalayQuest home"><span class="logo">M<span>✦</span></span><span>MalayQuest<small>YOUR MALAY JOURNEY</small></span></a>
     <nav aria-label="Main navigation"><button class="nav active" data-page="home">Home</button><button class="nav" data-page="learn">Learn</button><button class="nav" data-page="practice">Practice</button><button class="nav" data-page="progress">Progress</button><button class="nav" data-page="leaderboard">Leaderboard</button><button class="nav admin-nav" id="adminNav" data-page="admin" hidden>Admin</button></nav>
-    <div class="header-tools"><button id="themeToggle" type="button" class="secondary theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">☾</button><button type="button" class="streak-pill" data-page="progress" aria-label="0 day learning streak. View progress">🔥 <b id="streakCount">0</b></button><div class="points"><span aria-hidden="true">✦</span> <b id="xp">0</b> XP</div><button id="accountButton" class="secondary account-button" data-page="account">Log in</button></div>
+    <div class="header-tools"><button class="secondary notification-toggle" type="button" data-page="notifications" aria-label="Notifications">🔔 <span id="notificationCount" hidden></span></button><button id="themeToggle" type="button" class="secondary theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">☾</button><button type="button" class="streak-pill" data-page="progress" aria-label="0 day learning streak. View progress">🔥 <b id="streakCount">0</b></button><div class="points"><span aria-hidden="true">✦</span> <b id="xp">0</b> XP</div><button id="accountButton" class="secondary account-button" data-page="account">Log in</button></div>
   </header>
   <div class="cloud-status" id="cloudStatus" role="status" aria-live="polite">Connecting to Firebase…</div>
+  <aside id="maintenanceNotice" class="site-announcement" role="status" hidden></aside>
   <aside id="siteAnnouncement" class="site-announcement" aria-live="polite" hidden></aside>
   <main id="app" tabindex="-1"></main>
-  <footer><span>MalayQuest · Learn Bahasa Melayu, one word at a time.</span><span>Made for international learners · English interface</span></footer>
+  <footer><button class="secondary" data-action="feedback" type="button">Send feedback</button><span>MalayQuest · Learn Bahasa Melayu, one word at a time.</span><span>Made for international learners · English interface</span></footer>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="resetDialog"><h2>Reset your progress?</h2><p>This will clear the current profile’s saved scores, XP and unfinished quizzes. This affects your current account on all devices once synced. Other accounts will not be affected.</p><div class="actions"><button class="secondary" id="cancelReset">Cancel</button><button class="danger" id="confirmReset">Reset progress</button></div></dialog>
+  <dialog id="feedbackDialog"><form id="feedbackForm"><h2 id="feedbackTitle">Send feedback</h2><p id="feedbackContext" class="meta"></p><label for="feedbackText">Message</label><textarea id="feedbackText" required maxlength="1000" rows="5" placeholder="Describe your suggestion or issue…"></textarea><p class="meta">Your message and account UID are visible to authorized administrators. Do not include passwords or sensitive information.</p><p id="feedbackStatus" class="meta" role="status"></p><div class="actions"><button type="button" class="secondary" id="closeFeedback">Close</button><button class="primary" type="submit">Send report</button></div></form></dialog>
 </body>
 </html>
