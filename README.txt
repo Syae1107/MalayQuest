@@ -1,6 +1,20 @@
-MALAYQUEST V6.1.1 — ADMIN DASHBOARD
+V6.1.3 UPDATE — USERNAMES IN LEARNING PROFILES
+================================================
+Upload index.html, style.css and script.js, replacing V6.1.2 files.
+No Firestore rules, admin role or Firebase configuration changes are needed.
+A Username column now shows the registered Firebase Auth display name (not a
+unique login ID). The signed-in user's name is merged into users/{uid} on
+sign-in or reload when missing or changed, without modifying lessons or the
+last learning timestamp. Existing accounts must sign in/reload at least once
+on V6.1.3, then refresh the admin dashboard. Accounts without an Auth display
+name show Not synced. Search matches username and UID on the current page.
+Names are self-chosen, not verified identities. No emails or passwords added.
+
+MALAYQUEST V6.1.3 — ADMIN USERNAME UPDATE
 ===================================
-Upgrade from V6.1: only the read-only administrator dashboard was added.
+Upgrade from V6.1.1: fixed login errors when cached HTML lacks the Admin
+button. The Admin button is safely created after successful role verification.
+Asset version tags have been updated. Existing Firestore rules are unchanged.
 Existing Firebase configuration, accounts, password toggle, progress and
 225 questions are preserved. No audio files or AI voice were added.
 
