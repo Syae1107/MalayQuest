@@ -433,7 +433,7 @@ function save(debounce=false,reset=false){
  document.querySelector('#xp').textContent=xp();
 }
 function saveDraft(debounce=false){if(!quiz)return;drafts[lessonKey(currentLevel,currentLesson)]=quiz;save(debounce);}
-function show(html,page='learn',focus=true){app.innerHTML=html;document.querySelector('#xp').textContent=xp();document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(focus){window.scrollTo(0,0);app.focus({preventScroll:true});}}
+function show(html,page='learn',focus=true){if(page!=='admin')clearAdminView();app.innerHTML=html;document.querySelector('#xp').textContent=xp();document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(focus){window.scrollTo(0,0);app.focus({preventScroll:true});}}
 function levelCards(){return `<div class="cards">${levels.map((lv,l)=>`<article class="card level-card" style="--tint:${lv.tint}"><div class="level-top"><span class="level-icon" aria-hidden="true">${lv.icon}</span><span class="tag">${lv.rank}</span></div><h3>${lv.name}</h3><p>${lv.description}</p><div class="meta">3 lessons · 75 quiz questions</div>${bar(Math.round(completed(l)/3*100))}<div class="meta">${completed(l)} of 3 lessons mastered</div>${btn(completed(l)===3?'Review level →':completed(l)?'Continue learning →':'Explore level →',`level:${l}`)}</article>`).join('')}</div>`;}
 function home(){show(`<section class="hero"><div><span class="eyebrow">✦ YOUR LANGUAGE ADVENTURE</span><h1>Speak Malay.<br><em>Connect more.</em></h1><p>Discover Bahasa Melayu through bite-sized lessons, everyday conversations and interactive quizzes. Start from zero, learn at your own pace.</p>${btn('Start learning →','continue')} ${btn('Start a quiz →','practice','secondary hero-quiz')}</div><div class="hero-art" aria-hidden="true"><div class="orbit"><div class="word-card"><small>WORD OF WELCOME</small><b>Selamat datang!</b><small>Welcome!</small></div></div><div class="float one">🇲🇾 Bahasa Melayu</div><div class="float two">✦ Learn · Practice · Grow</div></div></section><section><div class="section-head"><div><span class="eyebrow">THE LEARNING PATH</span><h2>Choose your level</h2><p>Three levels, nine lessons, 225 interactive questions.</p></div></div>${levelCards()}</section><div class="feature-strip"><div><b>01 / Learn by example</b><p>Malay words with English meanings and sample sentences.</p></div><div><b>02 / Practice actively</b><p>Flashcards, pronunciation and instant quiz feedback.</p></div><div><b>03 / Track your progress</b><p>Earn XP and master lessons at your own pace.</p></div></div>`,'home');}
 function learn(){show(`<div class="page-head"><span class="eyebrow">LEARNING PATH</span><h1>Choose your level</h1><p>All levels are open. Start with the one that suits your ability.</p></div>${levelCards()}`);}
@@ -474,7 +474,7 @@ function progress(){show(`<div class="page-head"><span class="eyebrow">YOUR ACHI
 let recognition=null;
 function practiceMic(){const status=document.querySelector('#micStatus');if(!status)return;const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status.textContent='Speech recognition is unavailable in this browser.';return;}if(recognition){recognition.abort();recognition=null;status.textContent='Microphone stopped.';return;}const target=levels[currentLevel].lessons[currentLesson].words[cardIndex][0];const r=new R();recognition=r;r.lang='ms-MY';r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>{status.textContent='Listening… say the Malay phrase.';};r.onresult=e=>{const results=Array.from(e.results[0]).map(a=>a.transcript);const match=results.some(t=>normalizeAnswer(t)===normalizeAnswer(target));status.textContent='Heard: '+results[0]+(match?' · Text matches!':' · Try again and compare with the displayed phrase.');};r.onerror=e=>{status.textContent='Microphone unavailable: '+e.error+'.';};r.onend=()=>{if(recognition===r)recognition=null;};try{r.start();}catch{recognition=null;status.textContent='Could not start microphone.';}}
 function nextLesson(){for(let l=0;l<levels.length;l++){for(let i=0;i<3;i++){if(best(l,i)<PASS_SCORE){currentLevel=l;currentLesson=i;cardIndex=0;study();return;}}}progress();}
-function dispatch(action){if(authBusy||loadingAccount){return;}if(activeUser&&!cloudReady&&!['account','logout','retryLoad'].includes(action)){accountPage();return;}const [a,n,m]=action.split(':');if(a!=='mic'){if(recognition){recognition.abort();recognition=null;}}switch(a){case'account':accountPage();break;case'retryLoad':retryLoad();break;case'retrySave':flushCloud().catch(()=>{});break;case'logout':logout();break;case'mic':practiceMic();break;case'freshQuiz':startQuiz(true);break;case'home':home();break;case'learn':learn();break;case'progress':progress();break;case'practice':practice();break;case'quickQuiz':currentLevel=Number(n);currentLesson=Number(m);cardIndex=0;startQuiz();break;case'continue':nextLesson();break;case'level':level(Number(n));break;case'lesson':currentLesson=Number(n);cardIndex=0;study();break;case'prev':cardIndex=Math.max(0,cardIndex-1);study();break;case'next':cardIndex=Math.min(4,cardIndex+1);study();break;case'study':study();break;case'quiz':startQuiz();break;case'answer':answer(Number(n));break;case'addWord':case'removeWord':case'clearWords':orderWord(a,Number(n));break;case'nextQuestion':advanceQuiz();break;case'reset':document.querySelector('#resetDialog').showModal();break;}}
+function dispatch(action){if(authBusy||loadingAccount){return;}if(activeUser&&!cloudReady&&!['account','logout','retryLoad'].includes(action)){accountPage();return;}const [a,n,m]=action.split(':');if(a!=='mic'){if(recognition){recognition.abort();recognition=null;}}switch(a){case'admin':openAdmin();break;case'adminRefresh':openAdmin();break;case'adminNext':loadAdminPage('next');break;case'adminPrev':loadAdminPage('prev');break;case'account':accountPage();break;case'retryLoad':retryLoad();break;case'retrySave':flushCloud().catch(()=>{});break;case'logout':logout();break;case'mic':practiceMic();break;case'freshQuiz':startQuiz(true);break;case'home':home();break;case'learn':learn();break;case'progress':progress();break;case'practice':practice();break;case'quickQuiz':currentLevel=Number(n);currentLesson=Number(m);cardIndex=0;startQuiz();break;case'continue':nextLesson();break;case'level':level(Number(n));break;case'lesson':currentLesson=Number(n);cardIndex=0;study();break;case'prev':cardIndex=Math.max(0,cardIndex-1);study();break;case'next':cardIndex=Math.min(4,cardIndex+1);study();break;case'study':study();break;case'quiz':startQuiz();break;case'answer':answer(Number(n));break;case'addWord':case'removeWord':case'clearWords':orderWord(a,Number(n));break;case'nextQuestion':advanceQuiz();break;case'reset':document.querySelector('#resetDialog').showModal();break;}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action],[data-page]');if(b&&!b.disabled){e.preventDefault();dispatch(b.dataset.action||b.dataset.page);}});
 app.addEventListener('input',e=>{if(e.target.id==='typedAnswer'&&quiz&&!quiz.checked){quiz.typed=e.target.value.slice(0,500);saveDraft(true);const check=app.querySelector('#checkAnswer');if(check)check.disabled=!quiz.typed.trim();}});
 app.addEventListener('submit',e=>{if(e.target.id==='quizForm'){e.preventDefault();checkAnswer();}});
@@ -523,7 +523,7 @@ async function flushCloud(){
  finally{if(inFlight===task)inFlight=null;}
  if(activeUser?.id===uid&&Object.keys(pending).length)return flushCloud();
 }
-function setIdentity(user){activeUser=user?{id:user.uid,name:user.displayName||user.email?.split('@')[0]||'Learner',email:user.email||''}:null;updateAccount();}
+function setIdentity(user){resetAdmin();activeUser=user?{id:user.uid,name:user.displayName||user.email?.split('@')[0]||'Learner',email:user.email||''}:null;updateAccount();}
 async function loadUser(user,initial=null){
  loadingAccount=true;cloudReady=false;cloudError='';clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;quiz=null;saved={};drafts={};setIdentity(user);
  status('☁ Loading progress…');
@@ -535,7 +535,7 @@ async function loadUser(user,initial=null){
   if(!snap.exists()||initial){if(initial){for(const k of keys){saved[k]=Math.max(Number(saved[k])||0,Number(initial.scores?.[k])||0);if(!drafts[k]&&initial.drafts?.[k]?.questions?.length===QUIZ_SIZE)drafts[k]=initial.drafts[k];}}queueCloudSave(!snap.exists());}
   home();
  }catch(err){cloudError=message(err);status('⚠ Cloud progress unavailable');accountPage();}
- finally{loadingAccount=false;}
+ finally{loadingAccount=false;if(activeUser?.id===user.uid)checkAdminRole(user.uid);}
 }
 function guestSession(){clearTimeout(saveTimer);pending={};lastQueued={};inFlight=null;cloudReady=false;cloudError='';quiz=null;setIdentity(null);loadGuest();status('Guest · saved on this browser only');home();}
 async function bootFirebase(){
@@ -572,4 +572,68 @@ app.addEventListener('submit',e=>{if(e.target.id==='accountForm')handleAccount(e
 window.addEventListener('online',()=>{if(cloudReady)flushCloud().catch(()=>{});});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cloudReady)flushCloud().catch(()=>{});});
 window.addEventListener('beforeunload',e=>{if(inFlight||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
+
+// V6.1.1 — read-only administrator dashboard, backed by server-enforced roles.
+const ADMIN_PAGE_SIZE=50;
+let adminAllowed=false,adminEpoch=0,adminRoleEpoch=0,adminView=null;
+function clearAdminView(){adminEpoch++;adminView=null;}
+function resetAdmin(){clearAdminView();adminRoleEpoch++;adminAllowed=false;document.querySelector('#adminNav').hidden=true;}
+function adminRoleDoc(uid){return sdk.doc(db,'admins',uid);}
+async function checkAdminRole(uid){
+ const roleEpoch=++adminRoleEpoch;
+ let allowed=false;
+ try{const snap=await timeout(sdk.getDocFromServer(adminRoleDoc(uid)));allowed=snap.exists()&&snap.data().enabled===true;}catch{}
+ if(roleEpoch!==adminRoleEpoch||activeUser?.id!==uid||auth?.currentUser?.uid!==uid)return false;
+ adminAllowed=allowed;document.querySelector('#adminNav').hidden=!allowed;return allowed;
+}
+const adminHead=()=>`<div class="page-head admin-heading"><div><span class="eyebrow">MALAYQUEST · OWNER ACCESS</span><h1>Admin Dashboard</h1><p>Monitor cloud learning profiles and lesson progress.</p></div><span class="admin-pill">Read-only · V6.1.1</span></div>`;
+function adminError(err){clearAdminView();show(`${adminHead()}<article class="card"><h2>Dashboard unavailable</h2><p role="alert">${escapeHTML(message(err))}</p><div class="actions">${btn('Retry','adminRefresh')}${btn('Back to home','home','secondary')}</div></article>`,'admin');}
+async function openAdmin(){
+ if(!activeUser||auth?.currentUser?.uid!==activeUser.id){home();return;}
+ const uid=activeUser.id;clearAdminView();const epoch=adminEpoch;
+ show(`${adminHead()}<article class="card"><p role="status">Checking administrator access…</p></article>`,'admin');
+ const allowed=await checkAdminRole(uid);
+ if(epoch!==adminEpoch||activeUser?.id!==uid||auth?.currentUser?.uid!==uid)return;
+ if(!allowed){adminError(new Error('Admin access is not granted, or could not be verified. Check the admins collection and published rules.'));return;}
+ adminView={uid,epoch,page:0,anchors:[null],rows:[],total:0,hasNext:false,busy:false};
+ await loadAdminPage('first');
+}
+function adminProfile(doc){
+ const d=doc.data()||{};
+ const scores=keys.map(k=>{const v=Number(d.lessons?.[k]?.score);return Number.isFinite(v)?Math.max(0,Math.min(QUIZ_SIZE,Math.floor(v))):0;});
+ const mastered=scores.filter(s=>s>=PASS_SCORE).length;
+ let updated=null;try{const date=d.updatedAt?.toDate?.()??(typeof d.updatedAt==='number'?new Date(d.updatedAt):null);if(date instanceof Date&&Number.isFinite(date.getTime()))updated=date;}catch{}
+ return {uid:doc.id,xp:scores.reduce((a,b)=>a+b,0)*10,mastered,levels:levels.map((lv,l)=>scores.slice(l*3,l*3+3).filter(s=>s>=PASS_SCORE).length),drafts:keys.filter(k=>typeof d.lessons?.[k]?.draft==='string'&&d.lessons[k].draft.length>0).length,updated};
+}
+async function loadAdminPage(direction){
+ const v=adminView;if(!v||v.busy||!adminAllowed||auth?.currentUser?.uid!==v.uid)return;
+ const page=direction==='next'?v.page+1:direction==='prev'?v.page-1:0;
+ if(page<0||direction==='next'&&!v.hasNext)return;
+ v.busy=true;
+ show(`${adminHead()}<article class="card"><p role="status">Loading cloud statistics…</p></article>`,'admin');
+ const live=()=>adminView===v&&adminEpoch===v.epoch&&activeUser?.id===v.uid&&auth?.currentUser?.uid===v.uid;
+ try{
+  const role=await timeout(sdk.getDocFromServer(adminRoleDoc(v.uid)));
+  if(!live())return;
+  if(!role.exists()||role.data().enabled!==true){adminAllowed=false;document.querySelector('#adminNav').hidden=true;throw new Error('Your administrator access has been removed.');}
+  const coll=sdk.collection(db,'users');const constraints=[sdk.orderBy(sdk.documentId())];
+  if(v.anchors[page])constraints.push(sdk.startAfter(v.anchors[page]));
+  constraints.push(sdk.limit(ADMIN_PAGE_SIZE+1));
+  const [count,snapshot]=await timeout(Promise.all([sdk.getCountFromServer(coll),sdk.getDocsFromServer(sdk.query(coll,...constraints))]));
+  if(!live())return;
+  const docs=snapshot.docs.slice(0,ADMIN_PAGE_SIZE);
+  v.total=count.data().count;v.page=page;v.hasNext=snapshot.docs.length>ADMIN_PAGE_SIZE;v.rows=docs.map(adminProfile);
+  v.anchors[page+1]=docs.at(-1)||null;v.busy=false;renderAdmin();
+ }catch(err){if(live()){if(err?.code==='permission-denied'){adminAllowed=false;document.querySelector('#adminNav').hidden=true;}adminError(err);}}
+}
+function renderAdmin(){
+ const v=adminView;if(!v||!adminAllowed)return;
+ const rows=v.rows, n=rows.length, active=rows.filter(r=>r.updated&&Date.now()-r.updated.getTime()>=0&&Date.now()-r.updated.getTime()<7*86400000).length;
+ const avg=n?Math.round(rows.reduce((a,r)=>a+r.xp,0)/n):0, complete=rows.filter(r=>r.mastered===keys.length).length;
+ const stats=[['Cloud profiles',v.total,'All Firestore learning profiles'],['Saved in last 7 days',active,'On this page · not login activity'],['Average XP',avg,'On this page · max 2,250'],['Course completed',complete,'On this page · 9 lessons mastered']];
+ const date=r=>r.updated?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(r.updated):'—';
+ show(`${adminHead()}<div class="admin-toolbar"><span class="meta">225 questions · 3 levels · 9 lessons</span>${btn('↻ Refresh dashboard','adminRefresh','secondary')}</div><div class="admin-stats">${stats.map(([label,value,sub])=>`<article class="card admin-stat"><p>${label}</p><strong>${Number(value).toLocaleString('en-US')}</strong><small>${sub}</small></article>`).join('')}</div><article class="card admin-levels"><h2>Level mastery</h2><p class="meta">Learners mastering all 3 lessons in each level · current page</p>${levels.map((lv,l)=>{const count=rows.filter(r=>r.levels[l]===lv.lessons.length).length;return `<div class="admin-level"><b>${lv.icon} ${lv.name}</b>${bar(n?Math.round(count/n*100):0)}<span>${count}/${n}</span></div>`;}).join('')}</article><article class="card admin-users"><div class="admin-toolbar"><div><h2>Learning profiles</h2><p class="meta">${n?`Showing ${v.page*ADMIN_PAGE_SIZE+1}–${v.page*ADMIN_PAGE_SIZE+n} · page ${v.page+1}`:'No profiles on this page'}</p></div><label class="admin-search">Search current page<input id="adminSearch" placeholder="Search user UID" type="search" autocomplete="off"></label></div><div class="admin-table-wrap" tabindex="0" role="region" aria-label="Learner progress table"><table class="admin-table"><thead><tr><th scope="col">User UID</th><th scope="col">XP</th><th scope="col">Mastered</th><th scope="col">Beginner</th><th scope="col">Intermediate</th><th scope="col">Advanced</th><th scope="col">Open quizzes</th><th scope="col">Last saved (MYT)</th></tr></thead><tbody>${rows.map(r=>`<tr><td><code>${escapeHTML(r.uid)}</code></td><td>${r.xp}</td><td>${r.mastered}/9</td>${r.levels.map(x=>`<td>${x}/3</td>`).join('')}<td>${r.drafts}</td><td>${escapeHTML(date(r))}</td></tr>`).join('')}</tbody></table><p id="adminEmpty" class="meta" ${n?'hidden':''}>No matching profiles.</p></div><div class="actions">${btn('← Previous','adminPrev','secondary',v.page===0?'disabled':'')}${btn('Next page →','adminNext','secondary',v.hasNext?'':'disabled')}</div></article><article class="card admin-note"><h3>Account management & privacy</h3><p>These are saved Firestore profiles, not the full Authentication user list. Passwords and quiz answers are not displayed. Use Firebase Console to manage accounts and match a UID to an email. XP is self-reported learning progress, not a verified exam score.</p><a class="secondary" href="https://console.firebase.google.com/project/malayquest-f88e8/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase Authentication ↗</a><p class="meta">Refresh to retrieve current data. Each page reads up to 51 documents plus an aggregate count; Firestore quotas apply.</p></article>`,'admin');
+ const search=document.querySelector('#adminSearch');search.addEventListener('input',()=>{const needle=search.value.trim().toLowerCase();let found=0;app.querySelectorAll('.admin-table tbody tr').forEach((tr,i)=>{const match=rows[i].uid.toLowerCase().includes(needle);tr.hidden=!match;if(match)found++;});document.querySelector('#adminEmpty').hidden=found>0;});
+}
+
 updateAccount();home();bootFirebase();

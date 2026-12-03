@@ -1,4 +1,46 @@
-MALAYQUEST V6 — CLOUD ACCOUNT & PROGRESS
+MALAYQUEST V6.1.1 — ADMIN DASHBOARD
+===================================
+Upgrade from V6.1: only the read-only administrator dashboard was added.
+Existing Firebase configuration, accounts, password toggle, progress and
+225 questions are preserved. No audio files or AI voice were added.
+
+ADMIN SETUP (ONE TIME)
+1. Log in or register normally on MalayQuest using your own admin email.
+2. Firebase Console > Authentication > Users: copy YOUR account's User UID.
+   Do not use your email address or another learner's UID.
+3. Firestore Database > Rules: replace the previous MalayQuest rules with the
+   contents of firestore.rules in this ZIP. Click Publish. If you have other
+   apps in this project, merge carefully rather than replacing their rules.
+4. Firestore Database > Data > Start collection (at database ROOT, not inside
+   users). Collection ID: admins. Document ID: paste your exact User UID.
+   Add field: enabled | type: boolean | value: true. Click Save.
+   Only a project owner/editor with console permission can grant this role.
+   Client-side writes to admins are denied, even for an admin user.
+5. Upload index.html, style.css, script.js to the existing GitHub Pages folder.
+   Commit changes. After deployment, refresh (Ctrl+F5) and log in again.
+   The Admin menu appears only after your role is verified by the server.
+   To revoke access, set enabled to false or delete the admins/UID document.
+   Previously viewed data cannot be unviewed; new reads are denied immediately
+   by Firestore rules. Reload/logout to clear the dashboard display.
+6. Test: sign in with a normal learner in another browser/private window.
+   No Admin menu should appear; Firestore Rules must deny collection listing.
+
+DASHBOARD SCOPE
+- Total cloud profiles (Firestore users document count, not Auth account count).
+- 50 profiles per page, XP, mastered lessons, progress by level, unfinished quiz
+  counts and last saved timestamp in Malaysia time; search the current page.
+- Page-level summaries are labeled, including saves in the previous 7 days,
+  average XP and course completions. Refresh for current data.
+- Admin access to other learner documents is read-only; their existing rights
+  to their own progress remain unchanged. No passwords or answer text displayed.
+- Account email listing/deletion and disabling require Firebase Console (linked
+  from the dashboard). No client-side Admin SDK or service-account keys used.
+- Each refresh/page can read up to 51 progress docs plus count and role checks.
+  No live polling. XP remains a learner-controlled practice score.
+- The console role document is created manually. Uploading firestore.rules to
+  GitHub alone does not publish security rules. Do NOT open the database to all.
+
+ORIGINAL CLOUD ACCOUNT & PROGRESS SETUP
 =======================================
 Firebase project: malayquest-f88e8
 Your Firebase web configuration is already in script.js.
@@ -39,7 +81,7 @@ The current version loads cloud progress when signing in/reloading. Avoid
 working on the same lesson simultaneously on multiple devices; the latest
 save to that lesson wins. Guest mode stays local. Mic uses browser speech
 recognition with ms-MY where supported; no synthetic voice playback or MP3s.
-Firestore rules restrict users to their own document. XP is a client-side
+Firestore rules restrict ordinary users to their own document; admins can read learning profiles. XP is a client-side
 learning score, not a tamper-proof exam or leaderboard result.
 Firebase quotas apply. No real Firebase account was created during development.
 JavaScript syntax and simulated browser account/quiz/save/reset tests passed.
