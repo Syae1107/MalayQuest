@@ -1,4 +1,13 @@
-V6.1.3 UPDATE — USERNAMES IN LEARNING PROFILES
+V6.1.4 — USERNAME SYNC FIX
+- If a learner has no saved display name, Account opens after login.
+- Enter Username (display name) and click Save username. This merges only
+  displayName into the existing users/{uid} document, retaining scores/drafts.
+- Existing Firestore names are preserved; Authentication names backfill only
+  missing values. Authentication profile updates are best effort.
+- Refresh Admin Dashboard after the learner has saved their name.
+- No changes to Firebase configuration or rules; upload the three web files.
+
+V6.1.4 UPDATE — USERNAMES IN LEARNING PROFILES
 ================================================
 Upload index.html, style.css and script.js, replacing V6.1.2 files.
 No Firestore rules, admin role or Firebase configuration changes are needed.
@@ -6,11 +15,11 @@ A Username column now shows the registered Firebase Auth display name (not a
 unique login ID). The signed-in user's name is merged into users/{uid} on
 sign-in or reload when missing or changed, without modifying lessons or the
 last learning timestamp. Existing accounts must sign in/reload at least once
-on V6.1.3, then refresh the admin dashboard. Accounts without an Auth display
+on V6.1.4, then refresh the admin dashboard. Accounts without an Auth display
 name show Not synced. Search matches username and UID on the current page.
 Names are self-chosen, not verified identities. No emails or passwords added.
 
-MALAYQUEST V6.1.3 — ADMIN USERNAME UPDATE
+MALAYQUEST V6.1.4 — ADMIN USERNAME UPDATE
 ===================================
 Upgrade from V6.1.1: fixed login errors when cached HTML lacks the Admin
 button. The Admin button is safely created after successful role verification.
