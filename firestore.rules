@@ -6,6 +6,48 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
     }
+    // Public leaderboard projections are separate from private user records.
+    function score(lessons, key) {
+      let n = lessons.get(key, {}).get('score', 0);
+      return n is int && n >= 0 && n <= 25 ? n : 0;
+    }
+    function expectedXP(lessons) {
+      return 10 * (score(lessons, 'beginner-0') + score(lessons, 'beginner-1') + score(lessons, 'beginner-2')
+        + score(lessons, 'intermediate-0') + score(lessons, 'intermediate-1') + score(lessons, 'intermediate-2')
+        + score(lessons, 'advanced-0') + score(lessons, 'advanced-1') + score(lessons, 'advanced-2'));
+    }
+    function validPhoto(photo) {
+      return photo is string && photo.size() <= 20000
+        && photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
+    function validProfilePhoto(d) {
+      let photo = d.get('customAvatar', '');
+      return (photo == '' || validPhoto(photo))
+        && (d.get('avatar', 'sprout') != 'custom' || validPhoto(photo));
+    }
+    function validLeaderboard(uid) {
+      let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      let d = request.resource.data;
+      return p.get('leaderboardOptIn', false) == true
+        && d.keys().hasAll(['displayName', 'country', 'avatar', 'xp'])
+        && d.keys().hasOnly(['displayName', 'country', 'avatar', 'xp', 'customAvatar'])
+        && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 30
+        && d.displayName == p.get('displayName', '')
+        && d.country is string && (d.country == '' || d.country.matches('^[A-Z]{2}$'))
+        && d.country == p.get('country', '')
+        && ((d.avatar in ['sprout','tiger','panda','fox','owl','cat','rocket','star','turtle','butterfly','sun','flower'] && !d.keys().hasAny(['customAvatar']))
+          || (d.avatar == 'custom' && validPhoto(d.get('customAvatar', ''))
+            && d.customAvatar == p.get('customAvatar', '')))
+        && d.avatar == p.get('avatar', 'sprout')
+        && d.xp is int && d.xp >= 0 && d.xp <= 2250
+        && d.xp == expectedXP(p.get('lessons', {}));
+    }
+    match /leaderboard/{uid} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 100;
+      allow create, update: if request.auth != null && request.auth.uid == uid && validLeaderboard(uid);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     match /admins/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;
       allow list, create, update, delete: if false;
@@ -13,7 +55,9 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
-      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && validProfilePhoto(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
   }
 }

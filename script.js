@@ -474,7 +474,7 @@ function progress(){show(`<div class="page-head"><span class="eyebrow">YOUR ACHI
 let recognition=null;
 function practiceMic(){const status=document.querySelector('#micStatus');if(!status)return;const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status.textContent='Speech recognition is unavailable in this browser.';return;}if(recognition){recognition.abort();recognition=null;status.textContent='Microphone stopped.';return;}const target=levels[currentLevel].lessons[currentLesson].words[cardIndex][0];const r=new R();recognition=r;r.lang='ms-MY';r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>{status.textContent='Listening… say the Malay phrase.';};r.onresult=e=>{const results=Array.from(e.results[0]).map(a=>a.transcript);const match=results.some(t=>normalizeAnswer(t)===normalizeAnswer(target));status.textContent='Heard: '+results[0]+(match?' · Text matches!':' · Try again and compare with the displayed phrase.');};r.onerror=e=>{status.textContent='Microphone unavailable: '+e.error+'.';};r.onend=()=>{if(recognition===r)recognition=null;};try{r.start();}catch{recognition=null;status.textContent='Could not start microphone.';}}
 function nextLesson(){for(let l=0;l<levels.length;l++){for(let i=0;i<3;i++){if(best(l,i)<PASS_SCORE){currentLevel=l;currentLesson=i;cardIndex=0;study();return;}}}progress();}
-function dispatch(action){if(authBusy||loadingAccount){return;}if(activeUser&&!cloudReady&&!['account','logout','retryLoad'].includes(action)){accountPage();return;}const [a,n,m]=action.split(':');if(a!=='mic'){if(recognition){recognition.abort();recognition=null;}}switch(a){case'admin':openAdmin();break;case'adminRefresh':openAdmin();break;case'adminNext':loadAdminPage('next');break;case'adminPrev':loadAdminPage('prev');break;case'account':accountPage();break;case'retryLoad':retryLoad();break;case'retrySave':flushCloud().catch(()=>{});break;case'logout':logout();break;case'mic':practiceMic();break;case'freshQuiz':startQuiz(true);break;case'home':home();break;case'learn':learn();break;case'progress':progress();break;case'practice':practice();break;case'quickQuiz':currentLevel=Number(n);currentLesson=Number(m);cardIndex=0;startQuiz();break;case'continue':nextLesson();break;case'level':level(Number(n));break;case'lesson':currentLesson=Number(n);cardIndex=0;study();break;case'prev':cardIndex=Math.max(0,cardIndex-1);study();break;case'next':cardIndex=Math.min(4,cardIndex+1);study();break;case'study':study();break;case'quiz':startQuiz();break;case'answer':answer(Number(n));break;case'addWord':case'removeWord':case'clearWords':orderWord(a,Number(n));break;case'nextQuestion':advanceQuiz();break;case'reset':document.querySelector('#resetDialog').showModal();break;}}
+function dispatch(action){if(authBusy||loadingAccount){return;}if(activeUser&&!cloudReady&&!['account','logout','retryLoad'].includes(action)){accountPage();return;}const [a,n,m]=action.split(':');if(a!=='mic'){if(recognition){recognition.abort();recognition=null;}}switch(a){case'leaderboard':openLeaderboard();break;case'admin':openAdmin();break;case'adminRefresh':openAdmin();break;case'adminNext':loadAdminPage('next');break;case'adminPrev':loadAdminPage('prev');break;case'account':accountPage();break;case'retryLoad':retryLoad();break;case'retrySave':flushCloud().catch(()=>{});break;case'logout':logout();break;case'mic':practiceMic();break;case'freshQuiz':startQuiz(true);break;case'home':home();break;case'learn':learn();break;case'progress':progress();break;case'practice':practice();break;case'quickQuiz':currentLevel=Number(n);currentLesson=Number(m);cardIndex=0;startQuiz();break;case'continue':nextLesson();break;case'level':level(Number(n));break;case'lesson':currentLesson=Number(n);cardIndex=0;study();break;case'prev':cardIndex=Math.max(0,cardIndex-1);study();break;case'next':cardIndex=Math.min(4,cardIndex+1);study();break;case'study':study();break;case'quiz':startQuiz();break;case'answer':answer(Number(n));break;case'addWord':case'removeWord':case'clearWords':orderWord(a,Number(n));break;case'nextQuestion':advanceQuiz();break;case'reset':document.querySelector('#resetDialog').showModal();break;}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action],[data-page]');if(b&&!b.disabled){e.preventDefault();dispatch(b.dataset.action||b.dataset.page);}});
 app.addEventListener('input',e=>{if(e.target.id==='typedAnswer'&&quiz&&!quiz.checked){quiz.typed=e.target.value.slice(0,500);saveDraft(true);const check=app.querySelector('#checkAnswer');if(check)check.disabled=!quiz.typed.trim();}});
 app.addEventListener('submit',e=>{if(e.target.id==='quizForm'){e.preventDefault();checkAnswer();}});
@@ -497,7 +497,7 @@ const keys=levels.flatMap((lv,l)=>lv.lessons.map((_,i)=>lessonKey(l,i)));
 const userDoc=uid=>sdk.doc(db,'users',uid);
 const clone=x=>JSON.parse(JSON.stringify(x));
 function status(text){cloudStatus=text;const el=document.querySelector('#cloudStatus');if(el)el.textContent=text;}
-function updateAccount(){document.querySelector('#accountButton').textContent=activeUser?'👤 '+activeUser.name:'👤 Log in';}
+function updateAccount(){const el=document.querySelector('#accountButton');if(!el)return;el.innerHTML=activeUser?`${avatarContent(activeUser.avatar,activeUser.customAvatar)} <span>${escapeHTML(activeUser.name)}</span>`:'👤 Log in';}
 function timeout(p,ms=12000){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('Connection timed out. Check your internet and try again.')),ms);})]).finally(()=>clearTimeout(t));}
 function message(err){const code=err?.code||'';return ({'auth/invalid-credential':'Incorrect email or password.','auth/wrong-password':'Incorrect email or password.','auth/user-not-found':'Incorrect email or password.','auth/email-already-in-use':'This email already has an account. Log in instead.','auth/weak-password':'Choose a stronger password.','auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication.','auth/network-request-failed':'Network unavailable. Check your internet connection.','auth/invalid-api-key':'Check the Firebase web configuration.','auth/too-many-requests':'Too many attempts. Try again later.','permission-denied':'Firestore access denied. Check your database and security rules.','unavailable':'Cloud database unavailable. Check your connection.'})[code]||err?.message||'Something went wrong. Please try again.';}
 function lessonData(k){return {score:Math.min(QUIZ_SIZE,Math.max(0,Number(saved[k])||0)),draft:drafts[k]?JSON.stringify(drafts[k]):null};}
@@ -521,10 +521,11 @@ async function flushCloud(){
  try{await task;if(activeUser?.id===uid&&!Object.keys(pending).length&&!Object.keys(pendingDays).length)status('✓ Saved to cloud');}
  catch(err){if(activeUser?.id===uid){pending={...patch,...pending};pendingDays={...days,...pendingDays};status('⚠ Not saved — retry in Account');toast(message(err));}throw err;}
  finally{if(inFlight===task)inFlight=null;}
+ if(activeUser?.id===uid&&activeUser.leaderboardOptIn&&Object.values(patch).some(v=>v.draft===null)){try{await syncLeaderboard(uid);}catch{toast('Progress saved. Leaderboard not refreshed; open Leaderboard to retry.');}}
  if(activeUser?.id===uid&&(Object.keys(pending).length||Object.keys(pendingDays).length))return flushCloud();
 }
 function profileName(value){return typeof value==='string'?value.trim().slice(0,30):'';}
-function setIdentity(user){resetAdmin();activeUser=user?{id:user.uid,name:profileName(user.displayName)||'Learner',profileName:'',email:user.email||''}:null;updateAccount();}
+function setIdentity(user){resetAdmin();activeUser=user?{id:user.uid,name:profileName(user.displayName)||'Learner',profileName:'',email:user.email||'',country:'',avatar:'sprout',customAvatar:'',leaderboardOptIn:false}:null;updateAccount();}
 async function loadUser(user,initial=null){
  loadingAccount=true;cloudReady=false;cloudError='';clearTimeout(saveTimer);pending={};pendingDays={};lastQueued={};inFlight=null;quiz=null;saved={};drafts={};setIdentity(user);
  status('☁ Loading progress…');
@@ -544,7 +545,8 @@ async function loadUser(user,initial=null){
   }
   // Mirror only the current user's Auth metadata. No passwords or tokens.
   try{await syncAccountMetadata(user,data);}catch(err){toast('Account details could not sync. Log in again to retry.');}
-  activeUser.profileName=displayName;activeUser.name=displayName||authName||'Learner';updateAccount();
+  activeUser.profileName=displayName;activeUser.name=displayName||authName||'Learner';activeUser.country=validCountry(data.country);activeUser.customAvatar=validPhoto(data.customAvatar);activeUser.avatar=validAvatar(data.avatar,activeUser.customAvatar);activeUser.leaderboardOptIn=data.leaderboardOptIn===true;updateAccount();
+  if(activeUser.leaderboardOptIn)syncLeaderboard(user.uid).catch(()=>toast('Leaderboard not refreshed. Open Leaderboard to retry.'));
   if(!displayName)accountPage();else home();
  }catch(err){cloudError=message(err);status('⚠ Cloud progress unavailable');accountPage();}
  finally{loadingAccount=false;if(activeUser?.id===user.uid)checkAdminRole(user.uid);}
@@ -560,7 +562,7 @@ async function bootFirebase(){
  }catch(err){initError=message(err);status('⚠ Firebase unavailable · guest mode');if(!activeUser)accountPage();}
 }
 function accountPage(mode='login'){
- if(activeUser){show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">MY CLOUD ACCOUNT</span><h1>Hello, ${escapeHTML(activeUser.name)}!</h1><p>${escapeHTML(activeUser.email)}</p><div class="account-note">${cloudReady?'Your XP, lesson results and unfinished quizzes are saved to Firebase when the cloud status confirms a save. Log in with the same account on another device to continue.':escapeHTML(cloudError||'Loading your cloud progress…')}</div>${cloudReady?`<form id="displayNameForm"><label for="displayNameInput">Username (display name)</label><input id="displayNameInput" maxlength="30" autocomplete="nickname" required value="${escapeHTML(activeUser.profileName||profileName(auth?.currentUser?.displayName))}" placeholder="Enter your name"><p id="displayNameStatus" class="meta" role="status">${activeUser.profileName?'Your saved name is visible to the administrator.':'Your username is not synced yet. Enter your name and save it to your cloud profile.'}</p><button type="submit" class="primary">Save username</button></form>`:''}<div class="actions">${cloudReady?btn('View my progress →','progress')+btn('Retry cloud save','retrySave','secondary'):btn('Retry loading progress','retryLoad')}${btn('Log out','logout','secondary')}</div><p class="meta">Internet connection required for cloud saving. Finish syncing before switching devices. Your email, account dates and learning activity are visible to authorized administrators.</p></article></div>`,'account');return;}
+ if(activeUser){show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">MY CLOUD ACCOUNT</span><div class="profile-header"><span class="profile-avatar large" aria-hidden="true">${avatarContent(activeUser.avatar,activeUser.customAvatar)}</span><div><h1>Hello, ${escapeHTML(activeUser.name)}!</h1><p class="meta">${escapeHTML(countryLabel(activeUser.country))} · ${xp()} XP</p></div></div><p>${escapeHTML(activeUser.email)}</p><div class="account-note">${cloudReady?'Your XP, lesson results and unfinished quizzes are saved to Firebase when the cloud status confirms a save. Log in with the same account on another device to continue.':escapeHTML(cloudError||'Loading your cloud progress…')}</div>${cloudReady?`${profileForm()}`:''}<div class="actions">${cloudReady?btn('View my progress →','progress')+btn('Retry cloud save','retrySave','secondary'):btn('Retry loading progress','retryLoad')}${btn('Log out','logout','secondary')}</div><p class="meta">Internet connection required for cloud saving. Finish syncing before switching devices. Your email, account dates and learning activity are visible to authorized administrators.</p></article></div>`,'account');return;}
  const register=mode==='register';show(`<div class="account-wrap"><article class="card account-card"><span class="eyebrow">YOUR MALAY JOURNEY</span><h1>${register?'Create account':'Welcome back'}</h1><p>${register?'Create an online account to save your learning progress.':'Log in to continue your Malay learning journey on any device.'}</p><div class="account-tabs"><button type="button" id="loginTab" class="${register?'secondary':'primary'}">Log in</button><button type="button" id="registerTab" class="${register?'primary':'secondary'}">Sign up</button></div><form id="accountForm" data-mode="${mode}">${register?'<label for="accountName">Display name</label><input id="accountName" maxlength="30" autocomplete="nickname" required>':''}<label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" maxlength="120" required><label for="accountPassword">Password</label><div class="password-field"><input id="accountPassword" type="password" autocomplete="${register?'new-password':'current-password'}" ${register?'minlength="8"':''} maxlength="128" required><button type="button" id="togglePassword" class="password-toggle" aria-label="Show password" aria-controls="accountPassword" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div>${register?'<label class="check-label"><input type="checkbox" id="importGuest"> Import current guest progress into my account</label>':''}<p id="accountError" class="account-error" role="alert">${escapeHTML(initError)}</p><button class="primary" type="submit">${register?'Create account':'Log in'} →</button>${register?'':'<button class="secondary" id="forgotPassword" type="button">Forgot password?</button>'}</form><div class="account-note"><b>Online account · Firebase</b><br>Your cloud-saved progress stays with your account even when you change devices or clear browser data. Guest progress is local only. Your email, account dates and learning activity are visible to authorized administrators.</div>${btn('Continue as guest','home','secondary')}</article></div>`,'account');
  document.querySelector('#loginTab').onclick=()=>accountPage('login');document.querySelector('#registerTab').onclick=()=>accountPage('register');
  const password=document.querySelector('#accountPassword'),toggle=document.querySelector('#togglePassword');
@@ -582,22 +584,21 @@ async function retryLoad(){if(!auth?.currentUser||loadingAccount)return;await lo
 async function logout(){if(authBusy)return;authBusy=true;try{if(cloudReady){await timeout(flushCloud());}await sdk.signOut(auth);guestSession();toast('Logged out.');}catch(err){toast('Could not log out safely. '+message(err));}finally{authBusy=false;}}
 async function saveDisplayName(e){
  e.preventDefault();if(authBusy||loadingAccount||!cloudReady||!activeUser)return;
- const form=e.target,input=form.querySelector('#displayNameInput'),notice=form.querySelector('#displayNameStatus'),button=form.querySelector('[type=submit]');
- const name=profileName(input.value),user=auth?.currentUser;
+ const form=e.target,notice=form.querySelector('#displayNameStatus'),button=form.querySelector('[type=submit]'),user=auth?.currentUser;
+ const name=profileName(form.querySelector('#displayNameInput').value),country=validCountry(form.querySelector('#profileCountry').value),selected=form.querySelector('input[name="avatar"]:checked')?.value,customAvatar=selected==='custom'?validPhoto(form.dataset.customAvatar??activeUser.customAvatar):'',avatar=validAvatar(selected,customAvatar),optIn=form.querySelector('#leaderboardOptIn').checked;
+ if(form.dataset.avatarBusy==='true')return;
+ if(selected==='custom'&&!customAvatar){notice.textContent='Choose a valid photo first.';return;}
  if(!name){notice.textContent='Enter a username first.';return;}
  if(!user||user.uid!==activeUser.id){notice.textContent='Please log in again.';return;}
- authBusy=true;button.disabled=true;input.disabled=true;notice.textContent='Saving username…';
+ authBusy=true;button.disabled=true;notice.textContent='Saving profile…';
  try{
-  await timeout(sdk.setDoc(userDoc(user.uid),{displayName:name},{merge:true}));
+  await syncLeaderboard(user.uid,{displayName:name,country,avatar,customAvatar,leaderboardOptIn:optIn});
   if(activeUser?.id!==user.uid||auth?.currentUser?.uid!==user.uid)return;
-  activeUser.profileName=name;activeUser.name=name;updateAccount();
-  // Only the displayName field is written. Existing scores/drafts remain intact.
-  notice.textContent='Username saved to cloud. Ask the administrator to refresh the dashboard.';
-  toast('Username saved to cloud.');
-  // Keep Authentication in sync where possible; Firestore remains authoritative.
+  Object.assign(activeUser,{profileName:name,name,country,avatar,customAvatar,leaderboardOptIn:optIn});updateAccount();
   try{if(typeof sdk.updateProfile==='function')await timeout(sdk.updateProfile(user,{displayName:name}));}catch{}
- }catch(err){notice.textContent='Username not confirmed saved. '+message(err)+' Try again.';}
- finally{authBusy=false;button.disabled=false;input.disabled=false;}
+  accountPage();const msg=document.querySelector('#displayNameStatus');if(msg)msg.textContent='Profile saved to cloud.';toast('Profile saved to cloud.');
+ }catch(err){notice.textContent='Profile not confirmed saved. '+message(err)+' Check the V6.1.6.1 Firestore rules and retry.';}
+ finally{authBusy=false;button.disabled=false;}
 }
 app.addEventListener('submit',e=>{if(e.target.id==='accountForm')handleAccount(e);else if(e.target.id==='displayNameForm')saveDisplayName(e);});
 window.addEventListener('online',()=>{if(cloudReady)flushCloud().catch(()=>{});});
@@ -645,7 +646,7 @@ async function syncAccountMetadata(user,data){
  if(last&&(!validDate(data.lastLoginAt)||new Date(last)>validDate(data.lastLoginAt)))patch.lastLoginAt=last;
  if(Object.keys(patch).length)await timeout(sdk.setDoc(userDoc(user.uid),patch,{merge:true}));
 }
-const adminHead=()=>`<div class="page-head admin-heading"><div><span class="eyebrow">MALAYQUEST · OWNER ACCESS</span><h1>Admin Dashboard</h1><p>Monitor accounts, learning activity and cloud progress.</p></div><span class="admin-pill">Read-only · V6.1.5</span></div>`;
+const adminHead=()=>`<div class="page-head admin-heading"><div><span class="eyebrow">MALAYQUEST · OWNER ACCESS</span><h1>Admin Dashboard</h1><p>Monitor accounts, learning activity and cloud progress.</p></div><span class="admin-pill">Read-only · V6.1.6.1</span></div>`;
 function adminError(err){clearAdminView();show(`${adminHead()}<article class="card"><h2>Dashboard unavailable</h2><p role="alert">${escapeHTML(message(err))}</p><div class="actions">${btn('Retry','adminRefresh')}${btn('Back to home','home','secondary')}</div></article>`,'admin');}
 function adminLive(v){return adminView===v&&adminEpoch===v.epoch&&activeUser?.id===v.uid&&auth?.currentUser?.uid===v.uid;}
 async function requireAdmin(v){const role=await timeout(sdk.getDocFromServer(adminRoleDoc(v.uid)));if(!adminLive(v))return false;if(!role.exists()||role.data().enabled!==true){adminAllowed=false;setAdminNav(false);throw new Error('Your administrator access has been removed.');}return true;}
@@ -712,6 +713,80 @@ async function exportAdmin(v){
   const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`MalayQuest_User_Report_${mytDay(new Date())}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);out.textContent=`Exported ${rows.length} matching profile(s). Keep the file private.`;
  }catch(err){if(adminLive(v)){if(err?.code==='permission-denied'||!adminAllowed){adminAllowed=false;setAdminNav(false);adminError(err);}else out.textContent=message(err);}}
  finally{v.exporting=false;if(adminLive(v))button.disabled=matchingRows(v).length===0;}
+}
+
+
+// V6.1.6.1 — opt-in leaderboard and learner profiles. No email or private quiz data is published.
+const COUNTRY_CODES=["AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"];
+const COUNTRY_NAMES=new Intl.DisplayNames(['en'],{type:'region'});
+const AVATARS={sprout:'🌱',tiger:'🐯',panda:'🐼',fox:'🦊',owl:'🦉',cat:'🐱',rocket:'🚀',star:'⭐',turtle:'🐢',butterfly:'🦋',sun:'☀️',flower:'🌺'};
+function validCountry(code){return COUNTRY_CODES.includes(code)?code:'';}
+function countryLabel(code){return validCountry(code)?COUNTRY_NAMES.of(code):'Country not selected';}
+// Custom avatars are tiny, re-encoded JPEGs, never external URLs or raw uploads.
+const PHOTO_LIMIT=20000;
+function validPhoto(value){return typeof value==='string'&&value.length<=PHOTO_LIMIT&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:'';}
+function validAvatar(key,photo){return key==='custom'&&validPhoto(photo)?'custom':Object.hasOwn(AVATARS,key)?key:'sprout';}
+function avatarContent(key,photo){const a=validAvatar(key,photo);return a==='custom'?`<img class="custom-avatar-img" src="${validPhoto(photo)}" alt="" draggable="false">`:AVATARS[a];}
+async function compressAvatar(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPG, PNG or WebP photo. Convert HEIC photos to JPEG first.');
+ if(file.size>10*1024*1024)throw new Error('Choose a photo smaller than 10 MB.');
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('This photo could not be opened.'));img.src=url;});
+  if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>60000000)throw new Error('Photo dimensions are too large. Choose a smaller image.');
+  const side=Math.min(img.naturalWidth,img.naturalHeight),canvas=document.createElement('canvas');
+  for(const size of [128,112,96,80,64]){
+   canvas.width=canvas.height=size;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+   ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,size,size);
+   for(const quality of [.85,.7,.55,.4]){const photo=canvas.toDataURL('image/jpeg',quality);if(validPhoto(photo))return photo;}
+  }
+  throw new Error('Could not compress this image. Try another photo.');
+ }finally{URL.revokeObjectURL(url);}
+}
+app.addEventListener('change',async e=>{
+ if(e.target.id!=='avatarUpload')return;
+ const input=e.target,form=input.closest('form'),file=input.files?.[0];if(!file||!form||authBusy||loadingAccount||!cloudReady)return;
+ const submit=form.querySelector('[type=submit]'),notice=form.querySelector('#avatarUploadStatus'),uid=activeUser?.id;
+ const token=(Number(form.dataset.avatarRequest)||0)+1;form.dataset.avatarRequest=token;form.dataset.avatarBusy='true';submit.disabled=true;
+ const live=()=>form.isConnected&&activeUser?.id===uid&&Number(form.dataset.avatarRequest)===token;
+ notice.textContent='Preparing your photo…';
+ try{const photo=await compressAvatar(file);if(!live())return;form.dataset.customAvatar=photo;form.querySelector('#customAvatarPreview').innerHTML=avatarContent('custom',photo);const radio=form.querySelector('#customAvatarRadio');radio.disabled=false;radio.checked=true;notice.textContent='Photo ready. Select Save profile to upload it to your account.';}
+ catch(err){if(live())notice.textContent=err.message||'Could not open this photo.';}
+ finally{if(live()){form.dataset.avatarBusy='false';submit.disabled=false;input.value='';}}
+});
+function profileForm(){return `<form id="displayNameForm"><h2>My profile</h2><label for="displayNameInput">Username (display name)</label><input id="displayNameInput" maxlength="30" autocomplete="nickname" required value="${escapeHTML(activeUser.profileName||profileName(auth?.currentUser?.displayName))}" placeholder="Enter your name"><label for="profileCountry">Country / region (optional)</label><select id="profileCountry" autocomplete="country"><option value="">Prefer not to say</option>${COUNTRY_CODES.map(code=>[code,countryLabel(code)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([code,label])=>`<option value="${code}" ${activeUser.country===code?'selected':''}>${escapeHTML(label)}</option>`).join('')}</select><fieldset class="avatar-field"><legend>Choose your avatar</legend><div class="avatar-grid">${Object.entries(AVATARS).map(([key,glyph])=>`<label class="avatar-choice"><input type="radio" name="avatar" value="${key}" ${validAvatar(activeUser.avatar,activeUser.customAvatar)===key?'checked':''}><span class="profile-avatar" aria-hidden="true">${glyph}</span><small>${key}</small></label>`).join('')}</div><div class="custom-avatar-upload"><label class="custom-avatar-choice"><input type="radio" name="avatar" id="customAvatarRadio" value="custom" ${activeUser.avatar==='custom'?'checked':''} ${validPhoto(activeUser.customAvatar)?'':'disabled'}><span id="customAvatarPreview" class="profile-avatar">${validPhoto(activeUser.customAvatar)?avatarContent('custom',activeUser.customAvatar):'📷'}</span><span>Custom photo</span></label><label class="upload-label" for="avatarUpload">Upload photo from device</label><input id="avatarUpload" type="file" accept="image/jpeg,image/png,image/webp"><p class="meta">JPG, PNG or WebP · up to 10 MB · automatically cropped and compressed. Choose a preset avatar and save to remove your custom photo.</p><p id="avatarUploadStatus" class="meta" role="status"></p></div></fieldset><label class="check-label leaderboard-consent"><input type="checkbox" id="leaderboardOptIn" ${activeUser.leaderboardOptIn?'checked':''}> Join the leaderboard</label><p class="meta">If enabled, signed-in learners can see your display name, avatar, selected country and XP. Your email and detailed progress stay private. Turn this off and save to remove your entry.</p><p id="displayNameStatus" class="meta" role="status">${activeUser.profileName?'Edit your profile and save your changes.':'Enter your name to sync your cloud profile.'}</p><button type="submit" class="primary">Save profile</button></form>`;}
+const leaderboardDoc=uid=>sdk.doc(db,'leaderboard',uid);
+function cloudXP(data){return keys.reduce((total,k)=>{const n=data.lessons?.[k]?.score;return total+(Number.isInteger(n)&&n>=0&&n<=QUIZ_SIZE?n*10:0);},0);}
+async function syncLeaderboard(uid,profilePatch=null){
+ if(auth?.currentUser?.uid!==uid)throw new Error('Please log in again.');
+ // Read current server progress inside the transaction; profile edits cannot replace lessons.
+ return sdk.runTransaction(db,async tx=>{
+  const ref=userDoc(uid),snap=await tx.get(ref),data=snap.exists()?snap.data():{};
+  const next={...data,...(profilePatch||{})};
+  if(profilePatch)tx.set(ref,profilePatch,{merge:true});
+  if(next.leaderboardOptIn===true&&profileName(next.displayName)){
+   tx.set(leaderboardDoc(uid),{displayName:profileName(next.displayName),country:validCountry(next.country),avatar:validAvatar(next.avatar,next.customAvatar),...(validAvatar(next.avatar,next.customAvatar)==='custom'?{customAvatar:validPhoto(next.customAvatar)}:{}),xp:cloudXP(next)});
+  }else if(profilePatch)tx.delete(leaderboardDoc(uid));
+ });
+}
+let boardRequest=0;
+async function openLeaderboard(){
+ const head=`<div class="page-head"><span class="eyebrow">MALAYQUEST COMMUNITY</span><h1>Leaderboard</h1><p>Celebrate learning progress together. Rankings are based on your best lesson scores.</p></div>`;
+ const request=++boardRequest,uid=activeUser?.id;
+ if(!uid){show(`${head}<article class="card"><h2>Join the community</h2><p>Log in to view the leaderboard. Guest learning progress stays on this device.</p>${btn('Log in / Sign up','account')}</article>`,'leaderboard');return;}
+ show(`${head}<article class="card leaderboard-card" id="boardContent"><p>Loading leaderboard…</p></article>`,'leaderboard');
+ const el=document.querySelector('#boardContent');const live=()=>request===boardRequest&&activeUser?.id===uid&&el.isConnected;
+ try{
+  let syncWarning='';if(activeUser.leaderboardOptIn){try{await timeout(syncLeaderboard(uid));}catch{syncWarning='Your leaderboard entry could not be refreshed. Please try again.';}}
+  if(!live())return;
+  const result=await timeout(sdk.getDocsFromServer(sdk.query(sdk.collection(db,'leaderboard'),sdk.orderBy('xp','desc'),sdk.limit(100))));
+  if(!live())return;
+  const rows=result.docs.map(d=>({id:d.id,...d.data()})).filter(r=>Number.isInteger(r.xp)&&r.xp>=0&&r.xp<=2250&&profileName(r.displayName));
+  let rank=0,prev=null;
+  const body=rows.map((r,i)=>{if(r.xp!==prev)rank=i+1;prev=r.xp;return `<tr class="${r.id===uid?'my-rank':''}"><td><b>${rank<=3?['🥇','🥈','🥉'][rank-1]:rank}</b></td><td><span class="rank-name"><span class="profile-avatar" aria-hidden="true">${avatarContent(r.avatar,r.customAvatar)}</span><strong>${escapeHTML(profileName(r.displayName))}${r.id===uid?' (You)':''}</strong></span></td><td>${r.country&&validCountry(r.country)?escapeHTML(countryLabel(r.country)):'—'}</td><td><strong>${r.xp.toLocaleString('en-US')} XP</strong></td></tr>`;}).join('');
+  const mine=rows.find(r=>r.id===uid);
+  el.innerHTML=`<div class="admin-toolbar"><div><h2>Top learners</h2><p class="meta">Top 100 opted-in learners · All-time best lesson XP · ${rows.length} shown</p></div>${btn('↻ Refresh','leaderboard','secondary')}</div><div class="account-note">${activeUser.leaderboardOptIn?(mine?`You have ${mine.xp} XP on the leaderboard.`:'Your entry is not in the displayed top 100 or has not synced yet.'):'You are not sharing your profile. Join from Account if you want to participate.'} ${btn('Edit profile','account','secondary')}</div>${syncWarning?`<p role="alert">${syncWarning}</p>`:''}${rows.length?`<div class="admin-table-wrap"><table class="admin-table leaderboard-table"><thead><tr><th>Rank</th><th>Learner</th><th>Country / region</th><th>XP</th></tr></thead><tbody>${body}</tbody></table></div>`:'<p>No learners have joined yet. Be the first!</p>'}<p class="meta board-note">Equal XP shares a rank within the displayed results. This is a friendly practice leaderboard, not a verified exam result.</p>`;
+ }catch(err){if(live())el.innerHTML=`<h2>Leaderboard unavailable</h2><p>${escapeHTML(message(err))}</p><p class="meta">Make sure the V6.1.6.1 Firestore rules are published.</p>${btn('Try again','leaderboard')}`;}
 }
 
 updateAccount();home();bootFirebase();

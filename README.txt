@@ -1,3 +1,52 @@
+MALAYQUEST V6.1.6.1 — CUSTOM PHOTO AVATARS
+===========================================
+Based on Profile & Leaderboard V6.1.6. Publish the supplied updated
+firestore.rules BEFORE uploading the three web files to GitHub.
+Account > My profile > Upload photo from device > choose a JPG, PNG or WebP
+(up to 10 MB) > Save profile. The browser center-crops and re-encodes a small
+JPEG (up to 128 x 128, max 20,000 ASCII characters including data URL prefix).
+No original photo, EXIF metadata, Cloud Storage or external image hosting.
+The avatar is stored in users/{uid}.customAvatar and shown in the header and
+account. If opted in, the avatar is copied to leaderboard/{uid}.customAvatar.
+Other authenticated learners can see it there; authorized admins can read the
+private user document. Uncheck Join the leaderboard and save to remove the
+shared entry. Pick a preset avatar and save to clear the stored custom photo.
+Old avatars remain compatible. Refresh all devices after deployment. HEIC
+images must be converted to JPEG before upload. Firestore free quotas still
+apply; larger user bases may benefit from dedicated image storage and index
+exemptions for customAvatar fields. Rules check format and size, not image
+content; no content moderation is provided. Only share images you can publish.
+Live Firebase rule deployment and actual mobile photo-picker tests are not
+performed here. Test on your own phone after publishing the rules.
+
+MALAYQUEST V6.1.6 — PROFILE & LEADERBOARD EDITION
+================================================
+Based on V6.1.5, NOT the cancelled Home/Learn layout update.
+1. Firebase Console > Firestore Database > Rules: paste the contents of the
+   supplied firestore.rules and Publish. If other apps share this project,
+   merge the new leaderboard rules with your existing rules instead.
+2. Upload index.html, style.css and script.js to GitHub and commit. Refresh
+   after deployment. Existing users, admin roles and progress stay in place.
+3. Log in > Account: choose country/region (optional) and one of 12 avatars,
+   edit username and optionally join the leaderboard. Save profile.
+4. Leaderboard shows top 100 opted-in signed-in learners, ordered by existing
+   XP (best scores, max 2250). Guests cannot read the collection. Users can
+   leave the leaderboard by unchecking Join and saving. The collection is
+   created automatically when someone joins; do not create it manually.
+5. Profile and leaderboard updates are transactional. XP projection refreshes
+   after completed quizzes/resets, on login and when opening the leaderboard.
+   If a leaderboard refresh fails, core progress remains saved; refresh again.
+   No new paid backend, Cloud Storage, audio or Google sign-in is needed.
+6. Test two accounts, profile persistence, opt-in/out, XP update and regular
+   user access. Only authorized admins can list private user documents. The
+   leaderboard contains displayName, country, avatar and XP only; document
+   IDs are Firebase UIDs visible to authenticated learners. Avoid using a
+   personal email as a public display name. Previously viewed data cannot be
+   recalled. The score is learner-controlled, not tamper-proof: existing
+   owner-write rules allow learners to modify their own private scores.
+   Normal read/write quotas apply; leaderboard queries are capped at 100.
+   No real Firebase rules deployment or live account test was performed.
+
 MALAYQUEST V6.1.5 — ADMIN ANALYTICS EDITION
 ============================================
 Upload index.html, style.css, script.js to the existing GitHub repository.
